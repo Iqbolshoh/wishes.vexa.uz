@@ -9,6 +9,9 @@
         } catch (_) {}
     }
 
+    const ICONS = window.UI_ICONS || {};
+    const ornIcon = window.renderOrnamentIcon || (() => '');
+
     const state = {
         initData: tg ? tg.initData : '',
         me: null,
@@ -25,6 +28,15 @@
     };
 
     const $ = (id) => document.getElementById(id);
+
+    function hydrateStaticIcons() {
+        document.querySelectorAll('[data-ico]').forEach((el) => {
+            const key = el.dataset.ico;
+            if (ICONS[key]) {
+                el.innerHTML = ICONS[key];
+            }
+        });
+    }
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -107,10 +119,10 @@
         tick();
     }
 
-    // Gentle Jingle Bells Synth (No external MP3 needed)
+    // Gentle Jingle Bells Synth
     function toggleSound() {
         state.soundOn = !state.soundOn;
-        $('sound-toggle').textContent = state.soundOn ? '🔊' : '🔇';
+        $('sound-toggle').innerHTML = state.soundOn ? ICONS.volumeOn : ICONS.volumeOff;
         if (!state.soundOn) {
             clearInterval(state.melodyTimer);
             state.melodyTimer = null;
@@ -212,7 +224,7 @@
         const list = $('sub-channels-list');
         list.innerHTML = channels.map((ch) => `
             <button class="secondary-btn full-btn sub-link-btn" data-url="${escapeHtml(ch.invite_url)}">
-                📢 ${escapeHtml(ch.title)} — Obuna bo‘lish
+                <span class="ico-wrap">${ICONS.megaphone}</span> ${escapeHtml(ch.title)} — Obuna bo‘lish
             </button>
         `).join('');
 
@@ -265,7 +277,7 @@
         state.tree = tree;
         const isSelf = tree.owner.is_self;
         $('tree-title').textContent = isSelf
-            ? 'Mening Archam 🎄'
+            ? 'Mening Archam'
             : `${tree.owner.first_name}ning Archasi`;
         $('tree-level-badge').textContent = `${tree.level.level}-daraja · ${tree.level.title}`;
         $('tree-count-label').textContent = `${tree.total_ornaments} ta o‘yinchoq`;
@@ -275,9 +287,10 @@
             $('share-story-btn').classList.toggle('hidden', !isSelf || typeof tg?.shareToStory !== 'function');
         }
         syncBackButton();
-        $('hang-ornament-btn').textContent = isSelf
-            ? '🎁 O‘z archamga bezak/tilak qo‘shish'
-            : `🎁 ${tree.owner.first_name}ning archasiga o‘yinchoq osish`;
+
+        $('hang-ornament-btn').innerHTML = isSelf
+            ? `<span class="ico-wrap">${ICONS.gift}</span> O‘z archamga bezak va tilak qo‘shish`
+            : `<span class="ico-wrap">${ICONS.gift}</span> ${escapeHtml(tree.owner.first_name)}ning archasiga o‘yinchoq osish`;
 
         const layer = $('ornaments-layer');
         layer.innerHTML = '';
@@ -287,7 +300,7 @@
             btn.style.left = `${o.pos_x}%`;
             btn.style.top = `${o.pos_y}%`;
             btn.style.animationDelay = `${(idx % 6) * 0.25}s`;
-            btn.textContent = o.emoji;
+            btn.innerHTML = ornIcon(o.ornament_type);
             btn.title = o.author_name;
             btn.addEventListener('click', () => openWishModal(o));
             layer.appendChild(btn);
@@ -300,7 +313,7 @@
             list.innerHTML = tree.ornaments.map((o) => `
                 <div class="wish-card" data-oid="${o.id}">
                     <div class="wish-card-top">
-                        <strong>${o.emoji} ${escapeHtml(o.author_name)}</strong>
+                        <strong class="title-with-ico"><span class="ico-wrap">${ornIcon(o.ornament_type)}</span> ${escapeHtml(o.author_name)}</strong>
                         <span class="muted small">${escapeHtml(o.created_at.slice(0, 16))}</span>
                     </div>
                     <div class="wish-card-text">${escapeHtml(o.message)}</div>
@@ -318,19 +331,20 @@
 
     function openWishModal(o) {
         haptic('light');
-        $('wm-emoji').textContent = o.emoji;
+        $('wm-emoji').innerHTML = ornIcon(o.ornament_type);
         $('wm-author').textContent = o.author_name;
         $('wm-date').textContent = o.created_at.slice(0, 16);
         $('wm-message').textContent = o.message;
         const btn = $('wm-share-btn');
         if (state.tree?.owner.is_self) {
-            btn.textContent = '📤 Archamni do‘stlarga yuborish';
+            btn.innerHTML = `<span class="ico-wrap">${ICONS.share}</span> Archamni do‘stlarga yuborish`;
             btn.onclick = () => {
                 $('wish-modal').classList.add('hidden');
-                shareLink(state.me.my_share_url, '🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
+                syncBackButton();
+                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
             };
         } else {
-            btn.textContent = '🎄 O‘z archamga o‘tish';
+            btn.innerHTML = `<span class="ico-wrap">${ICONS.tree}</span> O‘z archamga o‘tish`;
             btn.onclick = () => {
                 $('wish-modal').classList.add('hidden');
                 switchToMyTree();
@@ -349,7 +363,7 @@
         }
         picker.innerHTML = entries.map(([key, info]) => `
             <button type="button" class="pick-item ${key === state.selectedOrnament ? 'selected' : ''}" data-type="${key}" title="${escapeHtml(info.label)}">
-                ${info.emoji}
+                ${ornIcon(key)}
             </button>
         `).join('');
         picker.querySelectorAll('.pick-item').forEach((btn) => {
@@ -367,9 +381,8 @@
     }
 
     function randomTreeCoordinates() {
-        // Keep ornaments inside the triangular pine silhouette
-        const y = 26 + Math.random() * 52; // 26% .. 78%
-        const progress = (y - 20) / 62; // 0 at top, 1 at bottom
+        const y = 26 + Math.random() * 52;
+        const progress = (y - 20) / 62;
         const halfSpread = 6 + progress * 26;
         const x = 50 + (Math.random() * 2 - 1) * halfSpread;
         return { pos_x: Number(x.toFixed(1)), pos_y: Number(y.toFixed(1)) };
@@ -378,7 +391,7 @@
     async function submitOrnament() {
         const msg = $('wish-input').value.trim();
         if (msg.length < 2) {
-            showToast('Kamida 2 ta belgi yozing ✍️');
+            showToast('Kamida 2 ta belgi yozing');
             return;
         }
         const btn = $('submit-ornament-btn');
@@ -399,7 +412,7 @@
             $('add-modal').classList.add('hidden');
             renderTree(res.tree);
             haptic('heavy');
-            showToast('O‘yinchoq va tilak osildi! 🎄✨');
+            showToast('O‘yinchoq va tilak osildi!');
         } catch (err) {
             showToast(err.message);
         } finally {
@@ -417,7 +430,7 @@
         }
     }
 
-    // Mini-Game: Catch Gifts
+    // Mini-Game: Vector Canvas Graphics (No system emojis)
     const game = {
         running: false,
         score: 0,
@@ -428,6 +441,91 @@
         timerInt: null,
         spawnTick: 0,
     };
+
+    function drawVectorItem(ctx, kind, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (kind === 'gift') {
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(-14, -12, 28, 24, 4);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-3, -12, 6, 24);
+            ctx.fillRect(-14, -3, 28, 6);
+        } else if (kind === 'mandarin') {
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(0, 2, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(4, -12, 6, 3, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (kind === 'star') {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            for (let i = 0; i < 10; i++) {
+                const rad = i % 2 === 0 ? 15 : 7;
+                const ang = (Math.PI / 5) * i - Math.PI / 2;
+                ctx[i === 0 ? 'moveTo' : 'lineTo'](Math.cos(ang) * rad, Math.sin(ang) * rad);
+            }
+            ctx.closePath();
+            ctx.fill();
+        } else if (kind === 'ice') {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            for (let a = 0; a < 3; a++) {
+                const ang = (Math.PI / 3) * a;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(ang) * -13, Math.sin(ang) * -13);
+                ctx.lineTo(Math.cos(ang) * 13, Math.sin(ang) * 13);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (kind === 'bomb') {
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 2, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#facc15';
+            ctx.beginPath();
+            ctx.moveTo(4, -10);
+            ctx.lineTo(10, -16);
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(11, -17, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawSantaBag(ctx, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        // Red sack body
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-28, -16, 56, 36, 12);
+        ctx.fill();
+        ctx.stroke();
+        // Gold rim
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(-24, -20, 48, 8, 4);
+        ctx.fill();
+        ctx.restore();
+    }
 
     function initGameControls() {
         const canvas = $('game-canvas');
@@ -457,11 +555,11 @@
         haptic('medium');
 
         const types = [
-            { emoji: '🎁', pts: 10, w: 40 },
-            { emoji: '🍊', pts: 15, w: 25 },
-            { emoji: '⭐', pts: 25, w: 12 },
-            { emoji: '❄️', pts: -10, w: 13 },
-            { emoji: '💣', pts: -20, w: 10 },
+            { kind: 'gift', pts: 10, w: 40 },
+            { kind: 'mandarin', pts: 15, w: 25 },
+            { kind: 'star', pts: 25, w: 12 },
+            { kind: 'ice', pts: -10, w: 13 },
+            { kind: 'bomb', pts: -20, w: 10 },
         ];
 
         function pickType() {
@@ -486,7 +584,6 @@
             if (!game.running) return;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Spawn
             game.spawnTick++;
             if (game.spawnTick % 18 === 0) {
                 const t = pickType();
@@ -498,18 +595,13 @@
                 });
             }
 
-            // Draw items & check collision
-            ctx.font = '28px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
-            const catchY = canvas.height - 42;
+            const catchY = canvas.height - 40;
             for (let i = game.items.length - 1; i >= 0; i--) {
                 const it = game.items[i];
                 it.y += it.vy;
-                ctx.fillText(it.emoji, it.x, it.y);
+                drawVectorItem(ctx, it.kind, it.x, it.y);
 
-                if (Math.abs(it.y - catchY) < 26 && Math.abs(it.x - game.playerX) < 36) {
+                if (Math.abs(it.y - catchY) < 26 && Math.abs(it.x - game.playerX) < 38) {
                     game.score = Math.max(0, game.score + it.pts);
                     $('game-score').textContent = String(game.score);
                     haptic(it.pts > 0 ? 'light' : 'heavy');
@@ -521,10 +613,7 @@
                 }
             }
 
-            // Draw Santa bag
-            ctx.font = '44px sans-serif';
-            ctx.fillText('🎅', game.playerX, catchY);
-
+            drawSantaBag(ctx, game.playerX, catchY);
             game.raf = requestAnimationFrame(loop);
         }
         loop();
@@ -538,7 +627,7 @@
         const finalScore = game.score;
         $('game-overlay').classList.remove('hidden');
         $('game-overlay-content').innerHTML = `
-            <div class="gate-emoji">🎉</div>
+            <div class="hero-icon-badge">${ICONS.award}</div>
             <h3>Natija: ${finalScore} ball!</h3>
             <p class="muted small">Saqlanmoqda...</p>
         `;
@@ -553,17 +642,17 @@
             $('game-best-score').textContent = String(res.best_score);
 
             $('game-overlay-content').innerHTML = `
-                <div class="gate-emoji">${res.is_new_record ? '🏆' : '🎄'}</div>
+                <div class="hero-icon-badge">${res.is_new_record ? ICONS.trophy : ICONS.award}</div>
                 <h3>${res.is_new_record ? 'Yangi rekord! ' : 'Natija: '}${finalScore} ball</h3>
                 <p class="muted small">Eng yaxshi natijangiz: <b>${res.best_score}</b></p>
                 <div class="stack-list">
-                    <button id="replay-game-btn" class="primary-btn">🔄 Qayta o‘ynash</button>
-                    <button id="share-score-btn" class="share-btn">📤 Do‘stlarni chaqirish</button>
+                    <button id="replay-game-btn" class="primary-btn"><span class="ico-wrap">${ICONS.refresh}</span> Qayta o‘ynash</button>
+                    <button id="share-score-btn" class="share-btn"><span class="ico-wrap">${ICONS.share}</span> Do‘stlarni chaqirish</button>
                 </div>
             `;
             $('replay-game-btn').onclick = startMiniGame;
             $('share-score-btn').onclick = () => {
-                shareLink(state.me.my_share_url, `🎮 Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Qani, mendan o‘ta olasanmi va archamga tilak yozib ket!`);
+                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Mendan o‘ta olasanmi va archamga tilak yozib ket!`);
             };
         } catch (err) {
             showToast(err.message);
@@ -573,11 +662,11 @@
     // Prediction & Leaderboard
     function renderPrediction(pred) {
         if (!pred) return;
-        $('prediction-gift-icon').textContent = '✨🔮✨';
+        $('prediction-gift-icon').innerHTML = ICONS.sparkles;
         $('prediction-text').textContent = pred.text;
         $('prediction-word').textContent = `2027 so‘zingiz: ${pred.word}`;
         $('prediction-word').classList.remove('hidden');
-        $('open-prediction-btn').textContent = '✅ Bugungi bashorat ochildi';
+        $('open-prediction-btn').innerHTML = `<span class="ico-wrap">${ICONS.checkCircle}</span> Bugungi bashorat ochildi`;
         $('open-prediction-btn').disabled = true;
     }
 
@@ -612,11 +701,13 @@
             return;
         }
         list.innerHTML = rows.map((r, i) => {
-            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-            const val = state.rankMode === 'players' ? `${r.best_score} ball` : `${r.ornaments_count} 🎄`;
+            const cls = i === 0 ? 'm1' : i === 1 ? 'm2' : i === 2 ? 'm3' : '';
+            const val = state.rankMode === 'players'
+                ? `${r.best_score} ball`
+                : `<span class="title-with-ico">${r.ornaments_count} <span class="ico-wrap gold">${ICONS.tree}</span></span>`;
             return `
                 <div class="rank-row ${r.is_me ? 'me' : ''}">
-                    <div><b>${medal}</b> ${escapeHtml(r.first_name)}</div>
+                    <div><span class="rank-medal ${cls}">${i + 1}</span>${escapeHtml(r.first_name)}</div>
                     <strong>${val}</strong>
                 </div>
             `;
@@ -638,13 +729,12 @@
                 <div class="stat-tile"><span>Jami tilaklar</span><strong>${s.total_ornaments}</strong></div>
             `;
 
-            // Broadcast history
             const bh = $('broadcast-history');
             bh.innerHTML = res.broadcasts.map((b) => `
                 <div class="admin-item">
                     <div><b>#${b.id}</b> · Holat: <b>${escapeHtml(b.status)}</b> (${b.sent_count}/${b.total_users}, blok: ${b.blocked_count}, xato: ${b.failed_count})</div>
                     <div class="muted small">${escapeHtml((b.message_text || '[Media]').slice(0, 70))}</div>
-                    ${['pending', 'running'].includes(b.status) ? `<div class="admin-item-actions"><button class="pill-btn" data-cancel-bc="${b.id}">⏹ To‘xtatish</button></div>` : ''}
+                    ${['pending', 'running'].includes(b.status) ? `<div class="admin-item-actions"><button class="pill-btn" data-cancel-bc="${b.id}"><span class="ico-wrap">${ICONS.stop}</span> To‘xtatish</button></div>` : ''}
                 </div>
             `).join('') || '<p class="muted small">Hali rassilka qilinmagan</p>';
 
@@ -665,14 +755,13 @@
                 state.adminPollTimer = setTimeout(loadAdminStats, 3000);
             }
 
-            // Channels
             const cl = $('admin-channels-list');
             cl.innerHTML = res.channels.map((c) => `
                 <div class="admin-item">
-                    <div><b>${escapeHtml(c.title)}</b> (${escapeHtml(c.chat_id)}) · ${Number(c.is_active) === 1 ? '🟢 Aktiv' : '⚪️ O‘chiq'}</div>
+                    <div><b>${escapeHtml(c.title)}</b> (${escapeHtml(c.chat_id)}) · ${Number(c.is_active) === 1 ? `${ICONS.dotGreen} Aktiv` : `${ICONS.dotGray} O‘chiq`}</div>
                     <div class="admin-item-actions">
                         <button class="pill-btn" data-toggle-ch="${c.id}">${Number(c.is_active) === 1 ? 'O‘chirish' : 'Yoqish'}</button>
-                        <button class="pill-btn" data-del-ch="${c.id}">🗑 O‘chirish</button>
+                        <button class="pill-btn" data-del-ch="${c.id}"><span class="ico-wrap">${ICONS.trash}</span> O‘chirish</button>
                     </div>
                 </div>
             `).join('') || '<p class="muted small">Majburiy obuna kanallari yo‘q</p>';
@@ -698,14 +787,13 @@
                 };
             });
 
-            // Banners
             const bl = $('admin-banners-list');
             bl.innerHTML = res.banners.map((b) => `
                 <div class="admin-item">
-                    <div><b>${escapeHtml(b.title)}</b> · Clicks: <b>${b.clicks}</b> · ${Number(b.is_active) === 1 ? '🟢 Aktiv' : '⚪️ O‘chiq'}</div>
+                    <div><b>${escapeHtml(b.title)}</b> · Clicks: <b>${b.clicks}</b> · ${Number(b.is_active) === 1 ? `${ICONS.dotGreen} Aktiv` : `${ICONS.dotGray} O‘chiq`}</div>
                     <div class="admin-item-actions">
                         <button class="pill-btn" data-toggle-bn="${b.id}">${Number(b.is_active) === 1 ? 'O‘chirish' : 'Yoqish'}</button>
-                        <button class="pill-btn" data-del-bn="${b.id}">🗑 O‘chirish</button>
+                        <button class="pill-btn" data-del-bn="${b.id}"><span class="ico-wrap">${ICONS.trash}</span> O‘chirish</button>
                     </div>
                 </div>
             `).join('') || '<p class="muted small">Bannerlar yo‘q</p>';
@@ -748,9 +836,9 @@
         try {
             const res = await apiFetch('/api/admin.php', { method: 'POST', body: fd });
             if (res.test_sent) {
-                showToast('Test xabar botingizga yuborildi! 🧪');
+                showToast('Test xabar botingizga yuborildi!');
             } else {
-                showToast('Rassilka ishga tushdi! 🚀');
+                showToast('Rassilka ishga tushdi!');
                 $('bc-text').value = '';
                 $('bc-media').value = '';
                 loadAdminStats();
@@ -810,11 +898,12 @@
             renderTree(data.tree);
             renderBanner();
         } catch (err) {
-            $('loading-view').innerHTML = `<div class="gate-emoji">⚠️</div><p>${escapeHtml(err.message)}</p>`;
+            $('loading-view').innerHTML = `<div class="hero-icon-badge">${ICONS.alert}</div><p>${escapeHtml(err.message)}</p>`;
         }
     }
 
     // Event Bindings
+    hydrateStaticIcons();
     startSnow();
     initGameControls();
 
@@ -829,7 +918,7 @@
     $('share-tree-btn').onclick = () => {
         const ownerId = state.tree?.owner?.telegram_id || state.me?.telegram_id;
         const url = state.tree?.share_url || state.me?.my_share_url;
-        shareTreeSmart(ownerId, url, '🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
+        shareTreeSmart(ownerId, url, 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
     };
 
     if ($('share-story-btn')) {
@@ -837,10 +926,10 @@
             if (typeof tg?.shareToStory !== 'function') return;
             haptic('medium');
             tg.shareToStory(state.me.story_image_url, {
-                text: '🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!',
+                text: 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!',
                 widget_link: {
                     url: state.me.my_share_url,
-                    name: '🎄 Archamga kirish',
+                    name: 'Archamga kirish',
                 },
             });
         };
@@ -891,7 +980,7 @@
                 }),
             });
             e.target.reset();
-            showToast('Kanal qo‘shildi ✅');
+            showToast('Kanal qo‘shildi');
             loadAdminStats();
         } catch (err) {
             showToast(err.message);
@@ -912,7 +1001,7 @@
         try {
             await apiFetch('/api/admin.php', { method: 'POST', body: fd });
             e.target.reset();
-            showToast('Banner saqlandi ✅');
+            showToast('Banner saqlandi');
             loadAdminStats();
         } catch (err) {
             showToast(err.message);

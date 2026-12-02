@@ -72,7 +72,7 @@ final class TreeService
                 $items[] = [
                     'id' => (int)$r['id'],
                     'author_telegram_id' => (int)$r['author_telegram_id'],
-                    'author_name' => $isAnon ? 'Sirli do‘st 🎭' : $r['author_name'],
+                    'author_name' => $isAnon ? 'Sirli do‘st' : $r['author_name'],
                     'is_anonymous' => $isAnon,
                     'ornament_type' => $r['ornament_type'],
                     'emoji' => self::emojiFor($r['ornament_type']),
