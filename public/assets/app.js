@@ -293,8 +293,17 @@
         try { navigator.clipboard?.writeText(url); } catch (_) {}
     }
 
+    // Public invite page: its link preview shows the owner's personal card.
+    function inviteUrl(ownerId) {
+        const id = Number(ownerId);
+        if (!id) return '';
+        const n = state.tree && Number(state.tree.owner.telegram_id) === id ? state.tree.total_ornaments : null;
+        return `${window.location.origin}/t/${id}${n !== null ? `?n=${n}` : ''}`;
+    }
+
     function shareTreeSmart(ownerId, url, text) {
         haptic('medium');
+        url = inviteUrl(ownerId) || url;
         if (tg && typeof tg.switchInlineQuery === 'function' && ownerId) {
             try {
                 tg.switchInlineQuery(`tree_${ownerId}`, ['users', 'groups']);

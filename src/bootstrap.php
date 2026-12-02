@@ -13,3 +13,4 @@ require_once APP_ROOT . '/src/Telegram.php';
 require_once APP_ROOT . '/src/Auth.php';
 require_once APP_ROOT . '/src/TreeService.php';
 require_once APP_ROOT . '/src/Predictions.php';
+require_once APP_ROOT . '/src/ShareCard.php';

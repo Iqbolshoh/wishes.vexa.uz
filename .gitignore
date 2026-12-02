@@ -8,3 +8,4 @@ public/uploads/*
 !public/uploads/.gitkeep
 vendor/
 .DS_Store
+storage/og/

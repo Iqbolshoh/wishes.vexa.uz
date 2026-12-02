@@ -69,16 +69,31 @@ if (isset($update['inline_query'])) {
     $targetId = parseStartPayload($queryText) ?? $tid;
     $botUser = Env::get('BOT_USERNAME', 'TilakchaBot');
     $shareUrl = "https://t.me/{$botUser}?start=tree_{$targetId}";
-    $safeName = htmlspecialchars($firstName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    // Invite card: the owner's name + wish count, shown as a large link preview.
+    $owner = ShareCard::owner($targetId);
+    $ownerName = $owner && $owner['name'] !== '' ? $owner['name'] : $firstName;
+    $count = $owner['count'] ?? 0;
+    $inviteUrl = ShareCard::inviteUrl($targetId, $count);
+    $safeName = htmlspecialchars($ownerName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $countLine = $count > 0 ? "Archada allaqachon <b>{$count} ta</b> tilak bor." : 'Birinchi tilakni siz yozing!';
 
     $results = [[
         'type' => 'article',
-        'id' => 'tree_' . $targetId,
-        'title' => "🎄 {$firstName}ning Yangi yil archasini ulashish",
-        'description' => 'Do‘stingizni archangizga o‘yinchoq va tilak osishga taklif qiling!',
+        'id' => 'tree_' . $targetId . '_' . $count,
+        'title' => "{$ownerName}ning Yangi yil archasini ulashish",
+        'description' => 'Do‘stingizni archaga o‘yinchoq va tilak osishga taklif qiling!',
+        'thumbnail_url' => ShareCard::imageUrl($targetId, $count),
+        'thumbnail_width' => 1200,
+        'thumbnail_height' => 630,
         'input_message_content' => [
-            'message_text' => "🎄 <b>{$safeName}</b> sizni o‘z Yangi yil archasiga taklif qildi!\n\n✨ Archaga o‘yinchoq osib, 2027-yil uchun chiroyli tilak yozib keting 👇",
+            'message_text' => "🎄 <b>{$safeName}</b> sizni <a href=\"{$inviteUrl}\">Yangi yil archasiga</a> taklif qilmoqda!\n\n✨ {$countLine} O‘yinchoq osib, 2027-yil uchun tilagingizni yozib keting 👇",
             'parse_mode' => 'HTML',
+            'link_preview_options' => [
+                'url' => $inviteUrl,
+                'prefer_large_media' => true,
+                'show_above_text' => true,
+            ],
         ],
         'reply_markup' => [
             'inline_keyboard' => [[
