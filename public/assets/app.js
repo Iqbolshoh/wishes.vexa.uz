@@ -278,7 +278,7 @@
     /* ------------------------------------------------------------------
        Sharing
        ------------------------------------------------------------------ */
-    const SHARE_TEXT = 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!';
+    const SHARE_TEXT = 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilagingizni yozib qoldiring!';
 
     function shareLink(url, text) {
         haptic('medium');
@@ -327,7 +327,7 @@
     }
 
     function shareGreeting() {
-        shareCard('greet', state.me?.telegram_id, 'Yangi yilingiz bilan! Mening archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
+        shareCard('greet', state.me?.telegram_id, 'Yangi yilingiz bilan! Mening archamga o‘yinchoq osib, 2027-yil uchun tilagingizni yozib qoldiring!');
     }
 
     function openExternal(url) {
@@ -1179,7 +1179,7 @@
             `;
             $('replay-game-btn').onclick = startMiniGame;
             $('share-score-btn').onclick = () => {
-                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Mendan o‘ta olasanmi? Archamga tilak ham yozib ket!`);
+                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Mendan o‘zib keta olasizmi? Archamga tilagingizni ham yozib qoldiring!`);
             };
         } catch (err) {
             showToast(err.message, 'error');

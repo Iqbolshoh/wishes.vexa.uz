@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$v = '20261202_13';
+$v = '20261202_14';
 $base = 'https://tilakcha.vexa.uz';
 $title = 'Tilakcha — Yangi Yil Archasi';
 $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilaklar yig‘ing. Telegram’da @TilakchaBot.';
