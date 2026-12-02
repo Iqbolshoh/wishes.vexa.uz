@@ -20,15 +20,20 @@ Asosiy tamoyil:
 
 ## 2. Viral Mexanika (Foydalanuvchi Oqimi)
 
-1. **Kirish (`/start`):** Foydalanuvchi `@TilakchaBot` ga `/start` bosadi (yoki do‘stining linki orqali: `t.me/TilakchaBot?start=tree_<id>`).
+1. **Kirish (`/start`):** Foydalanuvchi `@TilakchaBot` ga `/start` bosadi (yoki do‘stining linki orqali: `https://t.me/TilakchaBot?start=tree_<id>`).
 2. **Majburiy Obuna (ixtiyoriy):** Agar admin panelda sponsor kanallar yoqilgan bo‘lsa, bot `/start` da obunani tekshiradi va obuna bo‘lingach Web App tugmasini chiqaradi (shuningdek Web App ichida ham tekshiriladi).
 3. **Web App Ochilishi:** Bitta **"🎄 Archamni ochish"** (`web_app`) tugmasi orqali to‘liq ekranli Yangi yil Web App ochiladi.
-4. **Tarqatish:** Foydalanuvchi Web App ichidagi **"Do‘stlarga yuborish"** tugmasini bosadi. Telegram ulashish oynasi ochilib, tayyor matn va havola ketadi:  
+4. **Boshqalarga Ulashish:** Foydalanuvchi Web App ichidagi **"Do‘stlarga yuborish"** tugmasini bosadi. Telegram ulashish oynasi (`t.me/share/url`) ochilib, foydalanuvchining shaxsiy taklif linki (`https://t.me/TilakchaBot?start=tree_<user_id>`) va tayyor matn ketadi:  
    *«🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!»*
-5. **Do‘stning Harakati:** Do‘sti havoladan kirib botga `/start` bosadi -> Web App ochilganda to‘g‘ridan-to‘g‘ri do‘stining archasi chiqadi -> 12+ xil o‘yinchoqdan birini tanlab tilak yozadi (ismli yoki anonim) va archaga osadi.
-6. **Bildirishnoma va Zanjir:**
-   - Archa egasiga botdan xabar boradi: *«✨ Archangezga yangi o‘yinchoq va tilak qo‘shildi!»* (tagida Web App tugmasi bilan).
-   - O‘yinchoq osgan do‘stga Web App ichida darhol **«🎄 Endi o‘z archangni yarat!»** tugmasi chiqadi va zanjir bo‘lib tarqalaveradi.
+5. **Do‘sti Linkni Bosganda (Unda Ham Ochilishi):**
+   - Do‘sti linkni bosganda `@TilakchaBot` ochiladi va **START** tugmasini bosadi (shu payt u avtomatik sizning bot bazangizga obunachi bo‘lib tushadi — keyinchalik reklama rassilkasi yuborish uchun!).
+   - Bot darhol do‘stiga **"🎄 [Ism]ning archasini ochish"** (`web_app` URL: `https://tilakcha.vexa.uz/?tree=<owner_id>`) tugmasini yuboradi.
+   - Tugmani bosishi bilan **unda ham Web App ochiladi** va to‘g‘ridan-to‘g‘ri o‘sha do‘stining archasi chiqadi.
+   - Qo‘shimcha sifatida Web App `startapp=tree_<id>` (`tgWebAppStartParam`) parametrini ham qo‘llab-quvvatlaydi — qanday linkdan kirilmasin, boshqa odamda ham archa muammosiz ochiladi.
+6. **Tilak Qoldirish, Bildirishnoma va Zanjir:**
+   - Do‘sti 12+ xil o‘yinchoqdan birini tanlaydi, tilak yozadi (ismli yoki anonim) va archaga osadi.
+   - Archa egasiga botdan darhol xabar boradi: *«✨ Archangezga yangi o‘yinchoq va tilak qo‘shildi!»* (tagida Web App tugmasi bilan).
+   - O‘yinchoq osgan do‘stga Web App ichida darhol **«🎄 Endi o‘z archangni och!»** tugmasi chiqadi — bosib o‘z archasiga o‘tadi va o‘z linkini boshqalarga tarqatadi.
 
 ---
 
