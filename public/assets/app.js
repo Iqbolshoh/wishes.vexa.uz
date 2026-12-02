@@ -138,7 +138,8 @@
         if (tg) {
             const sa = tg.safeAreaInset || {};
             const ca = tg.contentSafeAreaInset || {};
-            root.style.setProperty('--tg-top', `${(sa.top || 0) + (ca.top || 0)}px`);
+            const full = Boolean(tg.isFullscreen);
+            root.style.setProperty('--tg-top', `${full ? (sa.top || 0) + (ca.top || 0) : 0}px`);
             root.style.setProperty('--tg-bottom', `${(sa.bottom || 0) + (ca.bottom || 0)}px`);
         }
     }
@@ -171,12 +172,9 @@
     // Keep content clear of the fixed bottom nav + sponsor banner.
     function measureStack() {
         const nav = $('bottom-nav');
-        const banner = $('webapp-banner');
         const navH = nav.classList.contains('hidden') ? 0 : nav.offsetHeight;
-        const bannerH = banner.offsetHeight ? banner.offsetHeight + 10 : 0;
-        const safeBottom = parseFloat(getComputedStyle(nav).paddingBottom) - 8 || 0;
-        root.style.setProperty('--nav-h', `${Math.max(0, navH - safeBottom)}px`);
-        root.style.setProperty('--stack-h', `${navH + bannerH}px`);
+        root.style.setProperty('--nav-h', `${navH}px`);
+        root.style.setProperty('--stack-h', `${navH ? navH + 8 : 0}px`);
     }
 
     /* ------------------------------------------------------------------
@@ -510,7 +508,7 @@
         $('wishes-count-pill').textContent = fmt(tree.total_ornaments);
         $('my-tree-btn').classList.toggle('hidden', isSelf);
         $('share-story-btn').classList.toggle('hidden', !isSelf || typeof tg?.shareToStory !== 'function');
-        $('hang-label').textContent = isSelf ? 'O‘z archamga bezak va tilak qo‘shish' : `${ownerName}ning archasiga o‘yinchoq osish`;
+        $('hang-label').textContent = isSelf ? 'Bezak va tilak qo‘shish' : 'O‘yinchoq osib, tilak yozish';
         renderLevel(tree);
         syncBackButton();
 
@@ -754,6 +752,18 @@
         }
     }
 
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, w, h, r) {
+            const rr = Math.min(Number(r) || 0, w / 2, h / 2);
+            this.moveTo(x + rr, y);
+            this.arcTo(x + w, y, x + w, y + h, rr);
+            this.arcTo(x + w, y + h, x, y + h, rr);
+            this.arcTo(x, y + h, x, y, rr);
+            this.arcTo(x, y, x + w, y, rr);
+            this.closePath();
+        };
+    }
+
     /* ------------------------------------------------------------------
        Mini-game "Sovg'a tutish" — DPR-sharp canvas, time-based physics
        ------------------------------------------------------------------ */
@@ -780,8 +790,9 @@
         if (!w) return;
         const top = wrap.getBoundingClientRect().top + window.scrollY;
         const stack = parseFloat(getComputedStyle(root).getPropertyValue('--stack-h')) || 80;
-        const maxH = Math.max(260, Math.min(560, state.viewportH - top - stack - 16));
-        const h = Math.round(clamp(w * 1.15, 260, maxH));
+        // Fill the space above the floating nav, but keep a pleasant portrait shape.
+        const avail = state.viewportH - top - stack - 24;
+        const h = Math.round(clamp(avail, 220, Math.min(560, w * 1.5)));
         const dpr = Math.min(window.devicePixelRatio || 1, 3);
         const ratio = game.w ? game.playerX / game.w : 0.5;
         canvas.style.height = `${h}px`;

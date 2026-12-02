@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$v = '20261202_11';
+$v = '20261202_12';
 $base = 'https://tilakcha.vexa.uz';
 $title = 'Tilakcha — Yangi Yil Archasi';
 $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilaklar yig‘ing. Telegram’da @TilakchaBot.';
@@ -200,11 +200,23 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
 
                 <div class="action-row">
                     <button id="hang-ornament-btn" class="btn btn-primary btn-block btn-lg" type="button">
-                        <span class="ico-wrap" data-ico="gift"></span> <span id="hang-label">O‘yinchoq osish va tilak yozish</span>
+                        <span class="ico-wrap" data-ico="gift"></span> <span id="hang-label">Bezak va tilak qo‘shish</span>
                     </button>
                     <button id="share-story-btn" class="btn btn-ghost btn-block hidden" type="button">
-                        <span class="ico-wrap" data-ico="camera"></span> Telegram Story ga qo‘yish
+                        <span class="ico-wrap" data-ico="camera"></span> Story’ga joylash
                     </button>
+                </div>
+
+                <!-- Sponsor banner (inline, never covers content) -->
+                <div id="webapp-banner" class="webapp-banner hidden" role="link" tabindex="0">
+                    <img id="banner-img" src="" alt="" class="hidden">
+                    <span id="banner-fallback-ico" class="banner-ico" data-ico="megaphone"></span>
+                    <div class="banner-body">
+                        <div class="banner-tag">Homiy</div>
+                        <div id="banner-title" class="banner-title"></div>
+                        <div id="banner-sub" class="banner-sub"></div>
+                    </div>
+                    <span id="banner-cta" class="banner-cta">Ochish</span>
                 </div>
 
                 <div class="card section-card">
@@ -390,17 +402,6 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                 </div>
             </section>
         </main>
-
-        <!-- Sponsor banner -->
-        <div id="webapp-banner" class="webapp-banner hidden" role="link" tabindex="0">
-            <img id="banner-img" src="" alt="" class="hidden">
-            <span id="banner-fallback-ico" class="banner-ico" data-ico="megaphone"></span>
-            <div class="banner-body">
-                <div id="banner-title" class="banner-title"></div>
-                <div id="banner-sub" class="banner-sub"></div>
-            </div>
-            <span id="banner-cta" class="banner-cta">Ochish</span>
-        </div>
 
         <!-- Bottom navigation -->
         <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Bo‘limlar">
