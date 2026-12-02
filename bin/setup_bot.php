@@ -38,9 +38,19 @@ echo "setChatMenuButton: " . json_encode($menu, JSON_UNESCAPED_UNICODE) . PHP_EO
 
 // Branding: display name and the texts shown on the bot profile / empty chat.
 $brand = [
-    'setMyName' => ['name' => 'Tilakcha — Yangi Yil Archasi'],
-    'setMyShortDescription' => ['short_description' => 'Archangizni bezating va do‘stlaringizdan 2027-yil uchun tilaklar yig‘ing.'],
-    'setMyDescription' => ['description' => "Tilakcha — Yangi yil archasi.\n\nO‘z archangizni oching, havolani do‘stlaringizga yuboring: ular archangizga o‘yinchoq osib, 2027-yil uchun samimiy tilak yozib ketadi. Sovg‘a tutish o‘yini, reyting va kunlik bashorat ham bor.\n\nBoshlash uchun /start bosing."],
+    'setMyName' => ['name' => 'Tilakcha — Yangi yil archasi'],
+    'setMyShortDescription' => ['short_description' => '🎄 Yangi yil archangizni bezating va do‘stlaringizdan 2027-yil uchun tilaklar yig‘ing!'],
+    'setMyDescription' => ['description' => implode("\n", [
+        '🎄 Tilakcha — sizning Yangi yil archangiz!',
+        '',
+        '🎁 O‘z archangizni oching va havolani do‘stlarga yuboring',
+        '✨ Do‘stlaringiz archangizga o‘yinchoq osib, 2027-yil uchun tilak yozadi',
+        '🎮 «Sovg‘a tutish» o‘yinida rekord o‘rnating',
+        '🔮 Har kuni 2027-yil bashoratini oching',
+        '🏆 Reytingda eng chiroyli archalar bilan bellashing',
+        '',
+        '👇 Boshlash uchun «Boshlash» tugmasini bosing',
+    ])],
 ];
 foreach ($brand as $method => $params) {
     echo "{$method}: " . json_encode(Telegram::call($method, $params), JSON_UNESCAPED_UNICODE) . PHP_EOL;
