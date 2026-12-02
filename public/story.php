@@ -75,7 +75,7 @@ foreach ($balls as [$bx, $by, $bc]) {
 }
 
 // Text labels (built-in font or TTF if available)
-$fontPath = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+$fontPath = APP_ROOT . '/src/DejaVuSans-Bold.ttf';
 $asciiName = preg_replace('/[^\x20-\x7E]/u', '', $name) ?: 'Dost';
 if (is_file($fontPath)) {
     imagettftext($im, 34, 0, 110, 130, $gold, $fontPath, 'TILAKCHA · 2027');
