@@ -16,6 +16,7 @@ shot "$D/og-cover.html"   "$A/og-cover.png"   1200 630
 shot "$D/bot-avatar.html" "$A/bot-avatar.png" 640 640
 shot "$D/story-bg.html"   "$ROOT/src/assets/story-bg.png" 720 1280
 shot "$D/og-share-bg.html" "$ROOT/src/assets/og-share-bg.png" 1200 630
+shot "$D/og-greet-bg.html" "$ROOT/src/assets/og-greet-bg.png" 1200 630
 magick "$A/bot-avatar.png" -quality 92 "$A/bot-avatar.jpg"
 magick -background none -density 384 "$A/logo.svg" -resize 180x180 "$A/apple-touch-icon.png"
 magick -background none -density 384 "$A/logo.svg" -resize 512x512 "$A/icon-512.png"

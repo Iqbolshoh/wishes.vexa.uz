@@ -813,6 +813,13 @@ p {
     margin-bottom: 14px;
 }
 
+.action-split {
+    display: flex;
+    gap: 10px;
+}
+
+.action-split .btn { flex: 1; min-width: 0; }
+
 /* ---------- Wishes ---------- */
 .wishes-list {
     display: flex;

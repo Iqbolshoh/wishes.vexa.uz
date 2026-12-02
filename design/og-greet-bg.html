@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Background of the personal New Year greeting card (1200x630) sent via shareMessage/inline.
+     public/og.php draws only the sender name on top (baseline y≈238, x=84..720);
+     the wish pill is static. Keep the name area empty. -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{font-family:Inter,sans-serif;color:#f8fafc;position:relative;
+ background:radial-gradient(900px 520px at 80% 34%,rgba(52,211,153,.20),transparent 60%),
+ radial-gradient(700px 500px at 0% 110%,rgba(239,68,68,.16),transparent 60%),
+ radial-gradient(600px 300px at 30% -10%,rgba(96,165,250,.18),transparent 70%),
+ linear-gradient(160deg,#0d2c4f 0%,#071a31 55%,#04101f 100%)}
+.snow{position:absolute;inset:0}
+.frame{position:absolute;inset:22px;border-radius:34px;border:2px solid rgba(253,230,138,.38)}
+.tree{position:absolute;right:64px;top:30px;height:575px}
+.brand{position:absolute;left:84px;top:64px;display:flex;align-items:center;gap:16px}
+.brand img{width:64px;height:64px;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.brand b{font-size:26px;font-weight:800;letter-spacing:2px;color:#fde68a}
+.inv{position:absolute;left:84px;top:270px;font-size:40px;line-height:1.22;font-weight:800;color:#e2e8f0}
+.pill{position:absolute;left:84px;top:418px;width:440px;height:64px;border-radius:999px;
+ background:rgba(255,255,255,.08);border:2px solid rgba(253,230,138,.5)}
+.pill.wish{display:flex;align-items:center;justify-content:center;width:auto;padding:0 28px;font-size:24px;font-weight:700;color:#fde68a;background:rgba(252,211,77,.10)}
+.big{position:absolute;right:40px;bottom:10px;font-size:250px;font-weight:900;letter-spacing:-8px;line-height:1;background:linear-gradient(180deg,rgba(253,230,138,.13),rgba(245,158,11,.01));-webkit-background-clip:text;color:transparent}
+.fw{position:absolute;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(253,230,138,.9) 0 3deg,transparent 3deg 20deg);-webkit-mask:radial-gradient(circle,transparent 22%,#000 24%,#000 46%,transparent 70%);mask:radial-gradient(circle,transparent 22%,#000 24%,#000 46%,transparent 70%)}
+.f1{width:150px;height:150px;left:560px;top:40px;opacity:.55}
+.f2{width:100px;height:100px;left:640px;top:200px;opacity:.4;filter:hue-rotate(-40deg) saturate(2)}
+.f3{width:120px;height:120px;right:40px;top:40px;opacity:.45}
+.cta{position:absolute;left:84px;top:516px;display:flex;align-items:center;gap:14px}
+.cta span{padding:12px 26px;border-radius:999px;font-size:26px;font-weight:800;
+ background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 12px 28px rgba(239,68,68,.45)}
+.cta em{font-style:normal;font-size:22px;font-weight:600;color:#cbd5e1}
+</style></head><body>
+<svg class="snow" width="1200" height="630" id="snow"></svg>
+<div class="frame"></div>
+<img class="tree" src="hero-tree.svg">
+<div class="brand"><img src="../public/assets/logo.svg"><b>TILAKCHA · 2027</b></div>
+<div class="inv">sizni Yangi yil bilan<br>tabriklaydi!</div>
+<div class="pill wish">2027-yil baxt, sog‘lik va omad olib kelsin!</div><div class="big">2027</div><div class="fw f1"></div><div class="fw f2"></div><div class="fw f3"></div>
+<div class="cta"><span>@TilakchaBot</span><em>tilak yozing, o‘z archangizni oching</em></div>
+<script>
+let s='',seed=9;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+for(let i=0;i<120;i++){s+=`<circle cx="${r()*1200}" cy="${r()*630}" r="${(0.8+r()*2.6).toFixed(1)}" fill="#fff" opacity="${(0.2+r()*0.6).toFixed(2)}"/>`}
+document.getElementById('snow').innerHTML=s;
+</script>
+</body></html>

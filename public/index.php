@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$v = '20261202_12';
+$v = '20261202_13';
 $base = 'https://tilakcha.vexa.uz';
 $title = 'Tilakcha — Yangi Yil Archasi';
 $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilaklar yig‘ing. Telegram’da @TilakchaBot.';
@@ -202,9 +202,14 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                     <button id="hang-ornament-btn" class="btn btn-primary btn-block btn-lg" type="button">
                         <span class="ico-wrap" data-ico="gift"></span> <span id="hang-label">Bezak va tilak qo‘shish</span>
                     </button>
-                    <button id="share-story-btn" class="btn btn-ghost btn-block hidden" type="button">
-                        <span class="ico-wrap" data-ico="camera"></span> Story’ga joylash
-                    </button>
+                    <div class="action-split">
+                        <button id="greet-btn" class="btn btn-gold" type="button">
+                            <span class="ico-wrap" data-ico="sparkles"></span> Tabriklash
+                        </button>
+                        <button id="share-story-btn" class="btn btn-ghost hidden" type="button">
+                            <span class="ico-wrap" data-ico="camera"></span> Story
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Sponsor banner (inline, never covers content) -->

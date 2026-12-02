@@ -67,43 +67,22 @@ if (isset($update['inline_query'])) {
 
     $queryText = trim((string)($iq['query'] ?? ''));
     $targetId = parseStartPayload($queryText) ?? $tid;
-    $botUser = Env::get('BOT_USERNAME', 'TilakchaBot');
-    $shareUrl = "https://t.me/{$botUser}?start=tree_{$targetId}";
 
-    // Invite card: the owner's name + wish count, shown as a large link preview.
-    $owner = ShareCard::owner($targetId);
-    $ownerName = $owner && $owner['name'] !== '' ? $owner['name'] : $firstName;
-    $count = $owner['count'] ?? 0;
-    $inviteUrl = ShareCard::inviteUrl($targetId, $count);
-    $safeName = htmlspecialchars($ownerName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $countLine = $count > 0 ? "Archada allaqachon <b>{$count} ta</b> tilak bor." : 'Birinchi tilakni siz yozing!';
-
-    $results = [[
-        'type' => 'article',
-        'id' => 'tree_' . $targetId . '_' . $count,
-        'title' => "{$ownerName}ning Yangi yil archasini ulashish",
-        'description' => 'Do‘stingizni archaga o‘yinchoq va tilak osishga taklif qiling!',
-        'thumbnail_url' => ShareCard::imageUrl($targetId, $count),
-        'thumbnail_width' => 1200,
-        'thumbnail_height' => 630,
-        'input_message_content' => [
-            'message_text' => "🎄 <b>{$safeName}</b> sizni <a href=\"{$inviteUrl}\">Yangi yil archasiga</a> taklif qilmoqda!\n\n✨ {$countLine} O‘yinchoq osib, 2027-yil uchun tilagingizni yozib keting 👇",
-            'parse_mode' => 'HTML',
-            'link_preview_options' => [
-                'url' => $inviteUrl,
-                'prefer_large_media' => true,
-                'show_above_text' => true,
-            ],
-        ],
-        'reply_markup' => [
-            'inline_keyboard' => [[
-                [
-                    'text' => '🎁 O‘yinchoq osish va tilak yozish',
-                    'url' => $shareUrl,
-                ],
-            ]],
-        ],
-    ]];
+    // Photo cards with buttons: a New Year greeting from the sender and an
+    // invite to the (sender's or requested) tree. "tree_<id>" puts the invite first.
+    $info = ShareCard::owner($targetId);
+    $owner = [
+        'id' => $targetId,
+        'name' => $info && $info['name'] !== '' ? $info['name'] : $firstName,
+        'count' => $info['count'] ?? 0,
+    ];
+    $sender = ['id' => $tid, 'name' => $firstName];
+    // Pre-render the cards so Telegram can fetch them instantly.
+    ShareCard::path($tid, $firstName, 0, 'greet');
+    ShareCard::path($targetId, $owner['name'], $owner['count']);
+    $greet = ShareCard::inlinePhoto('greet', $sender);
+    $invite = ShareCard::inlinePhoto('invite', $sender, $owner);
+    $results = str_starts_with($queryText, 'tree_') ? [$invite, $greet] : [$greet, $invite];
 
     Telegram::call('answerInlineQuery', [
         'inline_query_id' => $iqId,

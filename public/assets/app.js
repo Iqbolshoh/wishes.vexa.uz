@@ -299,16 +299,35 @@
         return `${window.location.origin}/t/${id}${n !== null ? `?n=${n}` : ''}`;
     }
 
-    function shareTreeSmart(ownerId, url, text) {
+    // Sends a card (photo + caption + buttons) to any chat/group via
+    // Telegram.WebApp.shareMessage (Bot API 8.0). Older clients get a link
+    // whose preview shows the same personal card.
+    async function shareCard(kind, ownerId, fallbackText = SHARE_TEXT) {
         haptic('medium');
-        url = inviteUrl(ownerId) || url;
-        if (tg && typeof tg.switchInlineQuery === 'function' && ownerId) {
+        const canShareMessage = tg && typeof tg.shareMessage === 'function' && tg.isVersionAtLeast?.('8.0');
+        if (canShareMessage) {
             try {
-                tg.switchInlineQuery(`tree_${ownerId}`, ['users', 'groups']);
+                const res = await postJson('/api/share.php', { kind, owner_id: Number(ownerId) || undefined });
+                tg.shareMessage(res.id, (sent) => {
+                    if (sent) {
+                        haptic('success');
+                        showToast(kind === 'greet' ? 'Tabrik yuborildi!' : 'Taklif yuborildi!', 'success');
+                    }
+                });
                 return;
-            } catch (_) {}
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
         }
-        shareLink(url, text);
+        shareLink(inviteUrl(ownerId || state.me?.telegram_id), fallbackText);
+    }
+
+    function shareTreeSmart(ownerId, url, text) {
+        shareCard('invite', ownerId, text);
+    }
+
+    function shareGreeting() {
+        shareCard('greet', state.me?.telegram_id, 'Yangi yilingiz bilan! Mening archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
     }
 
     function openExternal(url) {
@@ -1568,6 +1587,8 @@
         const url = state.tree?.share_url || state.me?.my_share_url;
         shareTreeSmart(ownerId, url, SHARE_TEXT);
     };
+
+    $('greet-btn').onclick = shareGreeting;
 
     $('share-story-btn').onclick = () => {
         if (typeof tg?.shareToStory !== 'function') return;

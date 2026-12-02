@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
 
-// Personal invite card image (og:image of /t/{id}).
+// Personal card images: invite (og:image of /t/{id}) and New Year greeting (?t=greet).
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
 $tid = !empty($_GET['id']) && ctype_digit((string)$_GET['id']) ? (int)$_GET['id'] : 0;
 $owner = ShareCard::owner($tid);
-$file = $owner ? ShareCard::path($tid, $owner['name'], $owner['count']) : null;
+$kind = ($_GET['t'] ?? '') === 'greet' ? 'greet' : 'invite';
+$file = $owner ? ShareCard::path($tid, $owner['name'], $owner['count'], $kind) : null;
 
 if ($file === null) {
     header('Location: /assets/og-cover.png', true, 302);
