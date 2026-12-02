@@ -1,0 +1,10 @@
+.env
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+database/*.db
+storage/logs/*.log
+public/uploads/*
+!public/uploads/.gitkeep
+vendor/
+.DS_Store
