@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Tilakcha">
+  <defs>
+    <radialGradient id="lg-bg" cx="50%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#17436b"/>
+      <stop offset="0.55" stop-color="#0b2747"/>
+      <stop offset="1" stop-color="#061528"/>
+    </radialGradient>
+    <radialGradient id="lg-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fde68a" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#f59e0b" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg-t1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#10b981"/>
+    </linearGradient>
+    <linearGradient id="lg-t2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="lg-t3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16a34a"/>
+      <stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="lg-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="0.45" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="lg-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#f59e0b" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#fde68a" stop-opacity="0.8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#lg-bg)"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="url(#lg-ring)" stroke-width="4"/>
+
+  <g fill="#ffffff">
+    <circle cx="92" cy="118" r="5" opacity="0.55"/>
+    <circle cx="420" cy="96" r="4" opacity="0.5"/>
+    <circle cx="438" cy="230" r="6" opacity="0.35"/>
+    <circle cx="70" cy="270" r="4" opacity="0.4"/>
+    <circle cx="112" cy="388" r="3.5" opacity="0.45"/>
+    <circle cx="406" cy="380" r="4.5" opacity="0.4"/>
+  </g>
+
+  <circle cx="256" cy="110" r="118" fill="url(#lg-glow)"/>
+
+  <!-- snow ground -->
+  <ellipse cx="256" cy="446" rx="170" ry="22" fill="#e0f2fe" opacity="0.18"/>
+  <rect x="234" y="396" width="44" height="46" rx="9" fill="#92400e"/>
+  <rect x="234" y="396" width="20" height="46" rx="9" fill="#b45309"/>
+
+  <!-- bottom tier -->
+  <path d="M256 248 L104 404 Q130 420 159 408 Q186 424 214 410 Q242 426 256 412 Q270 426 298 410 Q326 424 353 408 Q382 420 408 404 Z" fill="url(#lg-t3)"/>
+  <path d="M256 248 L256 412 Q270 426 298 410 Q326 424 353 408 Q382 420 408 404 Z" fill="#022c22" opacity="0.22"/>
+  <!-- middle tier -->
+  <path d="M256 178 L140 318 Q162 332 186 321 Q210 336 234 323 Q248 335 256 325 Q264 335 278 323 Q302 336 326 321 Q350 332 372 318 Z" fill="url(#lg-t2)"/>
+  <path d="M256 178 L256 325 Q264 335 278 323 Q302 336 326 321 Q350 332 372 318 Z" fill="#022c22" opacity="0.2"/>
+  <!-- top tier -->
+  <path d="M256 124 L176 232 Q196 244 216 234 Q236 246 256 236 Q276 246 296 234 Q316 244 336 232 Z" fill="url(#lg-t1)"/>
+  <path d="M256 124 L256 236 Q276 246 296 234 Q316 244 336 232 Z" fill="#022c22" opacity="0.18"/>
+
+  <!-- garlands -->
+  <path d="M196 214 Q256 238 318 206" fill="none" stroke="#fcd34d" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  <path d="M164 300 Q256 336 350 290" fill="none" stroke="#fcd34d" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  <path d="M128 388 Q256 428 386 378" fill="none" stroke="#fcd34d" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- baubles -->
+  <g>
+    <circle cx="224" cy="222" r="11" fill="#ef4444"/><circle cx="220" cy="218" r="3.5" fill="#fff" opacity="0.6"/>
+    <circle cx="292" cy="220" r="10" fill="#38bdf8"/><circle cx="288" cy="216" r="3" fill="#fff" opacity="0.6"/>
+    <circle cx="196" cy="306" r="12" fill="#fbbf24"/><circle cx="192" cy="302" r="3.5" fill="#fff" opacity="0.6"/>
+    <circle cx="262" cy="320" r="12" fill="#ef4444"/><circle cx="258" cy="316" r="3.5" fill="#fff" opacity="0.6"/>
+    <circle cx="326" cy="302" r="11" fill="#a78bfa"/><circle cx="322" cy="298" r="3.5" fill="#fff" opacity="0.6"/>
+    <circle cx="160" cy="394" r="12" fill="#38bdf8"/><circle cx="156" cy="390" r="3.5" fill="#fff" opacity="0.6"/>
+    <circle cx="226" cy="408" r="13" fill="#fbbf24"/><circle cx="222" cy="404" r="4" fill="#fff" opacity="0.6"/>
+    <circle cx="296" cy="406" r="13" fill="#ef4444"/><circle cx="292" cy="402" r="4" fill="#fff" opacity="0.6"/>
+    <circle cx="360" cy="390" r="12" fill="#fbbf24"/><circle cx="356" cy="386" r="3.5" fill="#fff" opacity="0.6"/>
+  </g>
+
+  <!-- star -->
+  <polygon points="256.0,50.0 268.9,86.2 307.4,87.3 276.9,110.8 287.7,147.7 256.0,126.0 224.3,147.7 235.1,110.8 204.6,87.3 243.1,86.2" fill="url(#lg-gold)" stroke="#fffbeb" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="256" cy="100" r="8" fill="#fffbeb" opacity="0.85"/>
+</svg>

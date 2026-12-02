@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * Telegram Story card (720x1280).
+ * The illustrated background is pre-rendered from design/story-bg.html
+ * (bin/render_brand.sh); here we only draw the dynamic text on top of it:
+ * the owner's name and the number of wishes on the tree.
+ */
+
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
 $tid = !empty($_GET['id']) && ctype_digit((string)$_GET['id']) ? (int)$_GET['id'] : 0;
@@ -8,96 +15,102 @@ $cacheKey = "story_png:{$tid}";
 $cachedB64 = Cache::get($cacheKey);
 
 if (is_string($cachedB64) && $cachedB64 !== '') {
-    header('Content-Type: image/png');
+    header('Content-Type: image/jpeg');
     header('Cache-Control: public, max-age=300');
     echo base64_decode($cachedB64);
     exit;
 }
 
-$name = 'Tilakcha';
+$name = '';
 $count = 0;
 if ($tid > 0) {
     $pdo = Database::pdo();
     $stmt = $pdo->prepare("SELECT first_name FROM users WHERE telegram_id = :tid LIMIT 1");
     $stmt->execute([':tid' => $tid]);
     $row = $stmt->fetch();
-    if ($row) {
-        $name = $row['first_name'];
+    if ($row && trim((string)$row['first_name']) !== '') {
+        $name = trim((string)$row['first_name']);
     }
     $cStmt = $pdo->prepare("SELECT COUNT(*) FROM ornaments WHERE owner_telegram_id = :tid");
     $cStmt->execute([':tid' => $tid]);
     $count = (int)$cStmt->fetchColumn();
 }
 
-$w = 720;
-$h = 1280;
-$im = imagecreatetruecolor($w, $h);
-imagealphablending($im, true);
-
-// Night gradient background
-for ($y = 0; $y < $h; $y++) {
-    $ratio = $y / $h;
-    $r = (int)(7 + $ratio * 10);
-    $g = (int)(18 + $ratio * 26);
-    $b = (int)(36 + $ratio * 42);
-    $col = imagecolorallocate($im, $r, $g, $b);
-    imageline($im, 0, $y, $w, $y, $col);
+$assets = APP_ROOT . '/src/assets';
+$fontBold = $assets . '/fonts/Inter-ExtraBold.otf';
+$fontSemi = $assets . '/fonts/Inter-SemiBold.otf';
+if (!is_file($fontBold)) {
+    $fontBold = APP_ROOT . '/src/DejaVuSans-Bold.ttf';
 }
+if (!is_file($fontSemi)) {
+    $fontSemi = $fontBold;
+}
+
+$im = @imagecreatefrompng($assets . '/story-bg.png');
+if ($im === false) {
+    $im = imagecreatetruecolor(720, 1280);
+    imagefill($im, 0, 0, imagecolorallocate($im, 8, 32, 59));
+}
+imagealphablending($im, true);
+imagesavealpha($im, false);
+$w = imagesx($im);
 
 $white = imagecolorallocate($im, 248, 250, 252);
-$gold = imagecolorallocate($im, 250, 204, 21);
-$green1 = imagecolorallocate($im, 34, 197, 94);
-$green2 = imagecolorallocate($im, 22, 163, 74);
-$green3 = imagecolorallocate($im, 21, 128, 61);
-$brown = imagecolorallocate($im, 120, 53, 15);
-$red = imagecolorallocate($im, 239, 68, 68);
-$snow = imagecolorallocatealpha($im, 255, 255, 255, 65);
+$gold = imagecolorallocate($im, 253, 224, 138);
+$shadow = imagecolorallocatealpha($im, 0, 0, 0, 80);
 
-// Snowflakes
-for ($i = 0; $i < 90; $i++) {
-    $sx = ($i * 97 + 43) % $w;
-    $sy = ($i * 173 + 29) % $h;
-    $sr = 3 + ($i % 6);
-    imagefilledellipse($im, $sx, $sy, $sr, $sr, $snow);
+/** Width of a TTF string in pixels. */
+$textWidth = static function (float $size, string $font, string $text): int {
+    $box = imagettfbbox($size, 0, $font, $text);
+    return $box === false ? 0 : (int)abs($box[2] - $box[0]);
+};
+
+// Emoji and other symbols the font cannot draw would render as boxes.
+$cleanName = trim((string)preg_replace('/[^\p{Latin}\p{Cyrillic}\p{Greek}\p{M}\p{N}\s\'‘’.\-]/u', '', $name));
+if ($cleanName === '') {
+    $cleanName = 'Mening';
 }
-
-// Trunk & Pine Tree
-imagefilledrectangle($im, 325, 860, 395, 960, $brown);
-imagefilledpolygon($im, [360, 520, 120, 870, 600, 870], 3, $green3);
-imagefilledpolygon($im, [360, 390, 165, 700, 555, 700], 3, $green2);
-imagefilledpolygon($im, [360, 270, 215, 530, 505, 530], 3, $green1);
-
-// Star & Ornaments
-imagefilledellipse($im, 360, 255, 56, 56, $gold);
-$balls = [[320, 440, $red], [405, 470, $gold], [285, 610, $gold], [430, 630, $red], [250, 790, $red], [365, 760, $gold], [470, 810, $red]];
-foreach ($balls as [$bx, $by, $bc]) {
-    imagefilledellipse($im, $bx, $by, 34, 34, $bc);
+if (mb_strlen($cleanName) > 22) {
+    $cleanName = rtrim(mb_substr($cleanName, 0, 21)) . '…';
 }
+$title = $cleanName === 'Mening' ? $cleanName : $cleanName . 'ning';
 
-// Text labels (built-in font or TTF if available)
-$fontPath = APP_ROOT . '/src/DejaVuSans-Bold.ttf';
-$asciiName = preg_replace('/[^\x20-\x7E]/u', '', $name) ?: 'Dost';
-if (is_file($fontPath)) {
-    imagettftext($im, 34, 0, 110, 130, $gold, $fontPath, 'TILAKCHA · 2027');
-    imagettftext($im, 28, 0, 110, 185, $white, $fontPath, mb_substr($name, 0, 20) . 'ning Archasi');
-    imagettftext($im, 24, 0, 145, 1055, $gold, $fontPath, "Archada {$count} ta o'yinchoq bor!");
-    imagettftext($im, 22, 0, 135, 1120, $white, $fontPath, "@TilakchaBot ga kirib tilak yoz!");
-} else {
-    imagestring($im, 5, 260, 120, 'TILAKCHA 2027', $gold);
-    imagestring($im, 5, 220, 160, $asciiName . ' Archasi', $white);
-    imagestring($im, 5, 220, 1050, "Ornaments: {$count}", $gold);
-    imagestring($im, 5, 220, 1100, '@TilakchaBot', $white);
+// Owner name: auto-fit inside the frame (max 600px wide).
+$size = 56.0;
+while ($size > 26 && $textWidth($size, $fontBold, $title) > 600) {
+    $size -= 2;
+}
+$tw = $textWidth($size, $fontBold, $title);
+$x = (int)(($w - $tw) / 2);
+imagettftext($im, $size, 0, $x + 2, 262 + 3, $shadow, $fontBold, $title);
+imagettftext($im, $size, 0, $x, 262, $gold, $fontBold, $title);
+
+// Wish counter inside the pre-drawn pill (centre y ≈ 1014).
+$parts = [
+    ['Archada ', $white],
+    [number_format($count, 0, '.', ' ') . ' ta tilak', $gold],
+    [' bor', $white],
+];
+$pillSize = 28.0;
+$total = 0;
+foreach ($parts as [$text]) {
+    $total += $textWidth($pillSize, $fontSemi, $text);
+}
+$x = (int)(($w - $total) / 2);
+foreach ($parts as [$text, $color]) {
+    imagettftext($im, $pillSize, 0, $x, 1025, $color, $fontSemi, $text);
+    $x += $textWidth($pillSize, $fontSemi, $text);
 }
 
 ob_start();
-imagepng($im);
-$png = ob_get_clean();
+imagejpeg($im, null, 90);
+$img = ob_get_clean();
 imagedestroy($im);
 
-if ($png !== false && $png !== '') {
-    Cache::set($cacheKey, base64_encode($png), 300);
+if ($img !== false && $img !== '') {
+    Cache::set($cacheKey, base64_encode($img), 300);
 }
 
-header('Content-Type: image/png');
+header('Content-Type: image/jpeg');
 header('Cache-Control: public, max-age=300');
-echo $png;
+echo $img;

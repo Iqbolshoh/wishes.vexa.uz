@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{font-family:Inter,sans-serif;color:#f8fafc;position:relative;
+ background:radial-gradient(900px 520px at 78% 30%,rgba(52,211,153,.18),transparent 60%),
+ radial-gradient(700px 500px at 10% 110%,rgba(239,68,68,.16),transparent 60%),
+ linear-gradient(160deg,#0d2c4f 0%,#071a31 55%,#04101f 100%)}
+.snow{position:absolute;inset:0}
+.frame{position:absolute;inset:22px;border-radius:34px;border:2px solid rgba(253,230,138,.35)}
+.tree{position:absolute;right:70px;top:34px;height:570px}
+.copy{position:absolute;left:84px;top:96px;width:620px}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{width:84px;height:84px;border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.brand b{font-size:30px;font-weight:800;letter-spacing:.5px;color:#fde68a}
+h1{font-size:88px;line-height:.98;margin:34px 0 18px;font-weight:900;letter-spacing:-2px}
+h1 span{background:linear-gradient(180deg,#fffbeb,#fcd34d 55%,#f59e0b);-webkit-background-clip:text;color:transparent}
+p{font-size:29px;line-height:1.4;color:#cbd5e1;margin:0 0 34px;font-weight:500}
+.cta{display:inline-flex;align-items:center;gap:12px;padding:16px 30px;border-radius:999px;font-size:28px;font-weight:800;
+ background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 14px 34px rgba(239,68,68,.45)}
+</style></head><body>
+<svg class="snow" width="1200" height="630" id="snow"></svg>
+<div class="frame"></div>
+<img class="tree" src="hero-tree.svg">
+<div class="copy">
+  <div class="brand"><img src="../public/assets/logo.svg"><b>TILAKCHA · 2027</b></div>
+  <h1>Yangi Yil<br><span>Archasi</span></h1>
+  <p>Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilaklar yig‘ing.</p>
+  <div class="cta">@TilakchaBot</div>
+</div>
+<script>
+let s='',seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+for(let i=0;i<120;i++){s+=`<circle cx="${r()*1200}" cy="${r()*630}" r="${(0.8+r()*2.6).toFixed(1)}" fill="#fff" opacity="${(0.2+r()*0.6).toFixed(2)}"/>`}
+document.getElementById('snow').innerHTML=s;
+</script>
+</body></html>

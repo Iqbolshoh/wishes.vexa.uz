@@ -1,16 +1,11 @@
 (() => {
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-        tg.ready();
-        tg.expand();
-        try {
-            tg.setHeaderColor('#071224');
-            tg.setBackgroundColor('#071224');
-        } catch (_) {}
-    }
+    'use strict';
 
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     const ICONS = window.UI_ICONS || {};
     const ornIcon = window.renderOrnamentIcon || (() => '');
+    const $ = (id) => document.getElementById(id);
+    const root = document.documentElement;
 
     const state = {
         initData: tg ? tg.initData : '',
@@ -18,6 +13,8 @@
         tree: null,
         ornamentTypes: {},
         selectedOrnament: 'star',
+        placeMode: 'auto',
+        placing: null,
         banner: null,
         leaderboard: { top_players: [], top_trees: [] },
         rankMode: 'players',
@@ -25,18 +22,15 @@
         soundOn: false,
         audioCtx: null,
         melodyTimer: null,
+        viewportH: window.innerHeight,
     };
 
-    const $ = (id) => document.getElementById(id);
-
-    function hydrateStaticIcons() {
-        document.querySelectorAll('[data-ico]').forEach((el) => {
-            const key = el.dataset.ico;
-            if (ICONS[key]) {
-                el.innerHTML = ICONS[key];
-            }
-        });
-    }
+    /* ------------------------------------------------------------------
+       Helpers
+       ------------------------------------------------------------------ */
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const fmt = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -46,18 +40,75 @@
             .replace(/"/g, '&quot;');
     }
 
-    function showToast(msg) {
+    // Server-side copy (errors, predictions) may carry emoji; the UI never shows them.
+    function cleanText(str) {
+        return String(str ?? '')
+            .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F1E6}-\u{1F1FF}]/gu, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+    }
+
+    const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+    function formatDate(s) {
+        const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+        if (!m) return '';
+        return `${Number(m[3])}-${MONTHS[Number(m[2]) - 1]}, ${m[4]}:${m[5]}`;
+    }
+
+    function firstLetter(name) {
+        const ch = Array.from(cleanText(name) || '?')[0] || '?';
+        return ch.toUpperCase();
+    }
+
+    const AVATAR_GRADS = [
+        ['#ef4444', '#b91c1c'], ['#f59e0b', '#b45309'], ['#10b981', '#047857'],
+        ['#3b82f6', '#1d4ed8'], ['#a855f7', '#7e22ce'], ['#ec4899', '#be185d'], ['#14b8a6', '#0f766e'],
+    ];
+    function avatarStyle(seed) {
+        let h = 0;
+        for (const c of String(seed)) h = (h * 31 + c.codePointAt(0)) >>> 0;
+        const [a, b] = AVATAR_GRADS[h % AVATAR_GRADS.length];
+        return `background:linear-gradient(135deg,${a},${b})`;
+    }
+
+    function hydrateStaticIcons(scope = document) {
+        scope.querySelectorAll('[data-ico]').forEach((el) => {
+            const key = el.dataset.ico;
+            if (ICONS[key]) el.innerHTML = ICONS[key];
+        });
+    }
+
+    const TOAST_ICONS = { info: 'info', error: 'alert', success: 'checkCircle' };
+    function showToast(msg, type = 'info') {
         const el = $('toast');
-        el.textContent = msg;
-        el.classList.remove('hidden');
+        const text = cleanText(msg) || 'Xatolik yuz berdi';
+        el.className = `toast ${type}`;
+        el.innerHTML = `${ICONS[TOAST_ICONS[type]] || ''}<span></span>`;
+        el.querySelector('span').textContent = text;
         clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+        el._t = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     function haptic(type = 'light') {
         try {
-            tg?.HapticFeedback?.impactOccurred(type);
+            if (type === 'success' || type === 'error' || type === 'warning') {
+                tg?.HapticFeedback?.notificationOccurred(type);
+            } else if (type === 'select') {
+                tg?.HapticFeedback?.selectionChanged();
+            } else {
+                tg?.HapticFeedback?.impactOccurred(type);
+            }
         } catch (_) {}
+    }
+
+    function confirmAsk(msg) {
+        return new Promise((resolve) => {
+            if (typeof tg?.showConfirm === 'function' && tg.isVersionAtLeast?.('6.2')) {
+                tg.showConfirm(msg, (ok) => resolve(Boolean(ok)));
+            } else {
+                resolve(window.confirm(msg));
+            }
+        });
     }
 
     async function apiFetch(url, options = {}) {
@@ -66,63 +117,128 @@
         const res = await fetch(url, { ...options, headers });
         const data = await res.json().catch(() => ({ ok: false, error: 'Server javobi noto‘g‘ri' }));
         if (!res.ok || data.ok === false) {
-            throw new Error(data.error || 'Xatolik yuz berdi');
+            throw new Error(cleanText(data.error) || 'Xatolik yuz berdi');
         }
         return data;
     }
 
-    function getRequestedTreeId() {
-        const params = new URLSearchParams(window.location.search);
-        const qTree = params.get('tree');
-        if (qTree && /^\d+$/.test(qTree)) return qTree;
-        const startParam = tg?.initDataUnsafe?.start_param || '';
-        const m = startParam.match(/^(?:tree_|ref_)(\d+)$/);
-        return m ? m[1] : '';
+    const postJson = (url, body) => apiFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+
+    /* ------------------------------------------------------------------
+       Telegram viewport, safe areas and theme
+       ------------------------------------------------------------------ */
+    function applyViewport() {
+        const h = (tg && (tg.viewportStableHeight || tg.viewportHeight)) || window.innerHeight;
+        state.viewportH = h;
+        root.style.setProperty('--app-h', `${Math.round(h)}px`);
+        if (tg) {
+            const sa = tg.safeAreaInset || {};
+            const ca = tg.contentSafeAreaInset || {};
+            root.style.setProperty('--tg-top', `${(sa.top || 0) + (ca.top || 0)}px`);
+            root.style.setProperty('--tg-bottom', `${(sa.bottom || 0) + (ca.bottom || 0)}px`);
+        }
     }
 
-    // Snowfall Background
+    function setupTelegram() {
+        if (!tg) return;
+        tg.ready();
+        tg.expand();
+        try {
+            if (tg.isVersionAtLeast?.('6.1')) {
+                tg.setHeaderColor('#0c2a4a');
+                tg.setBackgroundColor('#071a31');
+            }
+            if (tg.isVersionAtLeast?.('7.10') && typeof tg.setBottomBarColor === 'function') {
+                tg.setBottomBarColor('#061120');
+            }
+        } catch (_) {}
+        ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'].forEach((ev) => {
+            try { tg.onEvent(ev, applyViewport); } catch (_) {}
+        });
+    }
+
+    function setVerticalSwipes(enabled) {
+        try {
+            if (!tg?.isVersionAtLeast?.('7.7')) return;
+            if (enabled) tg.enableVerticalSwipes(); else tg.disableVerticalSwipes();
+        } catch (_) {}
+    }
+
+    // Keep content clear of the fixed bottom nav + sponsor banner.
+    function measureStack() {
+        const nav = $('bottom-nav');
+        const banner = $('webapp-banner');
+        const navH = nav.classList.contains('hidden') ? 0 : nav.offsetHeight;
+        const bannerH = banner.offsetHeight ? banner.offsetHeight + 10 : 0;
+        const safeBottom = parseFloat(getComputedStyle(nav).paddingBottom) - 8 || 0;
+        root.style.setProperty('--nav-h', `${Math.max(0, navH - safeBottom)}px`);
+        root.style.setProperty('--stack-h', `${navH + bannerH}px`);
+    }
+
+    /* ------------------------------------------------------------------
+       Snowfall background (DPR-aware, paused when hidden)
+       ------------------------------------------------------------------ */
     function startSnow() {
         const canvas = $('snow-canvas');
         const ctx = canvas.getContext('2d');
-        let w, h, flakes;
+        let w = 0, h = 0, flakes = [], last = 0;
 
         function resize() {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-            flakes = Array.from({ length: 55 }, () => ({
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = window.innerWidth;
+            h = window.innerHeight;
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const count = clamp(Math.round((w * h) / 9000), 30, 90);
+            flakes = Array.from({ length: count }, () => ({
                 x: Math.random() * w,
                 y: Math.random() * h,
-                r: 1.2 + Math.random() * 2.6,
-                s: 0.4 + Math.random() * 1.1,
+                r: 0.8 + Math.random() * 2.4,
+                s: 18 + Math.random() * 42,
                 d: Math.random() * Math.PI * 2,
+                o: 0.35 + Math.random() * 0.55,
             }));
         }
         resize();
         window.addEventListener('resize', resize);
 
-        function tick() {
-            ctx.clearRect(0, 0, w, h);
-            ctx.fillStyle = 'rgba(255,255,255,0.72)';
-            for (const f of flakes) {
-                f.y += f.s;
-                f.x += Math.sin(f.d += 0.015) * 0.45;
-                if (f.y > h) {
-                    f.y = -5;
-                    f.x = Math.random() * w;
+        function tick(t) {
+            const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+            last = t;
+            if (!document.hidden) {
+                ctx.clearRect(0, 0, w, h);
+                for (const f of flakes) {
+                    f.y += f.s * dt;
+                    f.d += dt * 0.9;
+                    f.x += Math.sin(f.d) * 12 * dt;
+                    if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+                    ctx.globalAlpha = f.o;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fill();
                 }
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.globalAlpha = 1;
             }
             requestAnimationFrame(tick);
         }
-        tick();
+        requestAnimationFrame(tick);
     }
 
-    // Gentle Jingle Bells Synth
+    /* ------------------------------------------------------------------
+       Music (soft synth Jingle Bells)
+       ------------------------------------------------------------------ */
     function toggleSound() {
         state.soundOn = !state.soundOn;
-        $('sound-toggle').innerHTML = state.soundOn ? ICONS.volumeOn : ICONS.volumeOff;
+        const btn = $('sound-toggle');
+        btn.innerHTML = state.soundOn ? ICONS.volumeOn : ICONS.volumeOff;
+        btn.classList.toggle('on', state.soundOn);
+        haptic('select');
         if (!state.soundOn) {
             clearInterval(state.melodyTimer);
             state.melodyTimer = null;
@@ -134,33 +250,37 @@
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
 
         const notes = [
-            659.25, 659.25, 659.25, 0,
-            659.25, 659.25, 659.25, 0,
+            659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
             659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
-            698.46, 698.46, 698.46, 698.46,
-            698.46, 659.25, 659.25, 659.25,
+            698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
             659.25, 587.33, 587.33, 659.25, 587.33, 783.99, 0, 0,
         ];
         let idx = 0;
         const playNote = () => {
             if (!state.soundOn) return;
-            const freq = notes[idx % notes.length];
-            idx++;
+            const freq = notes[idx++ % notes.length];
             if (!freq) return;
-            const osc = state.audioCtx.createOscillator();
-            const gain = state.audioCtx.createGain();
-            osc.type = 'sine';
+            const ac = state.audioCtx;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'triangle';
             osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0.035, state.audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.0008, state.audioCtx.currentTime + 0.34);
+            gain.gain.setValueAtTime(0.03, ac.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0008, ac.currentTime + 0.34);
             osc.connect(gain);
-            gain.connect(state.audioCtx.destination);
+            gain.connect(ac.destination);
             osc.start();
-            osc.stop(state.audioCtx.currentTime + 0.35);
+            osc.stop(ac.currentTime + 0.35);
         };
         playNote();
+        clearInterval(state.melodyTimer);
         state.melodyTimer = setInterval(playNote, 320);
     }
+
+    /* ------------------------------------------------------------------
+       Sharing
+       ------------------------------------------------------------------ */
+    const SHARE_TEXT = 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!';
 
     function shareLink(url, text) {
         haptic('medium');
@@ -170,9 +290,7 @@
         } else {
             window.open(full, '_blank');
         }
-        try {
-            navigator.clipboard?.writeText(url);
-        } catch (_) {}
+        try { navigator.clipboard?.writeText(url); } catch (_) {}
     }
 
     function shareTreeSmart(ownerId, url, text) {
@@ -186,57 +304,69 @@
         shareLink(url, text);
     }
 
+    function openExternal(url) {
+        if (tg && url.startsWith('https://t.me/')) {
+            tg.openTelegramLink(url);
+        } else if (tg && typeof tg.openLink === 'function') {
+            tg.openLink(url);
+        } else {
+            window.open(url, '_blank');
+        }
+    }
+
+    /* ------------------------------------------------------------------
+       Back button & modals
+       ------------------------------------------------------------------ */
+    const isOpen = (id) => !$(id).classList.contains('hidden');
+
+    function openModal(id) {
+        $(id).classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        syncBackButton();
+    }
+
+    function closeModal(id) {
+        $(id).classList.add('hidden');
+        if (!isOpen('wish-modal') && !isOpen('add-modal')) document.body.style.overflow = '';
+        syncBackButton();
+    }
+
     function syncBackButton() {
         if (!tg?.BackButton) return;
-        const modalOpen = !$('wish-modal').classList.contains('hidden') || !$('add-modal').classList.contains('hidden');
+        const modalOpen = isOpen('wish-modal') || isOpen('add-modal');
         const viewingOtherTree = Boolean(state.tree && !state.tree.owner.is_self);
-        if (modalOpen || viewingOtherTree) {
-            tg.BackButton.show();
-        } else {
-            tg.BackButton.hide();
-        }
+        if (modalOpen || state.placing || viewingOtherTree) tg.BackButton.show();
+        else tg.BackButton.hide();
     }
 
     if (tg?.BackButton) {
         tg.BackButton.onClick(() => {
-            if (!$('wish-modal').classList.contains('hidden')) {
-                $('wish-modal').classList.add('hidden');
-                syncBackButton();
-                return;
-            }
-            if (!$('add-modal').classList.contains('hidden')) {
-                $('add-modal').classList.add('hidden');
-                syncBackButton();
-                return;
-            }
-            if (state.tree && !state.tree.owner.is_self) {
-                switchToMyTree();
-            }
+            if (isOpen('wish-modal')) return closeModal('wish-modal');
+            if (isOpen('add-modal')) return closeModal('add-modal');
+            if (state.placing) return cancelPlacing();
+            if (state.tree && !state.tree.owner.is_self) switchToMyTree();
         });
     }
 
+    /* ------------------------------------------------------------------
+       Subscription gate & banner
+       ------------------------------------------------------------------ */
     function renderSubscriptionGate(channels) {
         $('loading-view').classList.add('hidden');
         $('main-views').classList.add('hidden');
         $('bottom-nav').classList.add('hidden');
         $('sub-gate').classList.remove('hidden');
+        measureStack();
 
         const list = $('sub-channels-list');
         list.innerHTML = channels.map((ch) => `
-            <button class="secondary-btn full-btn sub-link-btn" data-url="${escapeHtml(ch.invite_url)}">
-                <span class="ico-wrap">${ICONS.megaphone}</span> ${escapeHtml(ch.title)} — Obuna bo‘lish
+            <button class="btn btn-ghost btn-block sub-link-btn" type="button" data-url="${escapeHtml(ch.invite_url)}">
+                <span class="sub-link-name"><span class="ico-wrap gold">${ICONS.megaphone}</span>${escapeHtml(ch.title)}</span>
+                <span class="badge badge-gold">Obuna ${ICONS.chevronRight}</span>
             </button>
         `).join('');
-
         list.querySelectorAll('.sub-link-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const url = btn.dataset.url;
-                if (tg && url.startsWith('https://t.me/')) {
-                    tg.openTelegramLink(url);
-                } else {
-                    window.open(url, '_blank');
-                }
-            });
+            btn.addEventListener('click', () => openExternal(btn.dataset.url));
         });
     }
 
@@ -245,582 +375,1022 @@
         const box = $('webapp-banner');
         if (!b) {
             box.classList.add('hidden');
+            measureStack();
             return;
         }
         box.classList.remove('hidden');
-        $('banner-title').textContent = b.title;
-        $('banner-sub').textContent = b.subtitle || '';
-        $('banner-cta').textContent = b.button_text || 'Ochish';
+        $('banner-title').textContent = cleanText(b.title);
+        $('banner-sub').textContent = cleanText(b.subtitle || '');
+        $('banner-sub').classList.toggle('hidden', !b.subtitle);
+        $('banner-cta').textContent = cleanText(b.button_text) || 'Ochish';
+        const img = $('banner-img');
         if (b.image_url) {
-            $('banner-img').src = b.image_url;
-            $('banner-img').classList.remove('hidden');
+            img.src = b.image_url;
+            img.classList.remove('hidden');
+            $('banner-fallback-ico').classList.add('hidden');
         } else {
-            $('banner-img').classList.add('hidden');
+            img.classList.add('hidden');
+            $('banner-fallback-ico').classList.remove('hidden');
         }
         box.onclick = () => {
-            apiFetch('/api/banner_click.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: b.id }),
-            }).catch(() => {});
-            if (tg && b.target_url.startsWith('https://t.me/')) {
-                tg.openTelegramLink(b.target_url);
-            } else if (tg && typeof tg.openLink === 'function') {
-                tg.openLink(b.target_url);
-            } else {
-                window.open(b.target_url, '_blank');
-            }
+            postJson('/api/banner_click.php', { id: b.id }).catch(() => {});
+            openExternal(b.target_url);
         };
+        measureStack();
     }
 
-    function renderTree(tree) {
+    /* ------------------------------------------------------------------
+       Tree
+       ------------------------------------------------------------------ */
+    const LEVEL_FLOORS = [0, 0, 5, 15, 30];
+    // Tier silhouettes in tree-svg viewBox units (320x380): apex y, base y, base half-width.
+    const TIERS = [
+        { apex: 38, base: 150, half: 66 },
+        { apex: 92, base: 236, half: 96 },
+        { apex: 150, base: 318, half: 124 },
+    ];
+    // Backend clamps pos_x to 18..82 and pos_y to 20..84 (percent).
+    const POS_BOUNDS = { x0: 18, x1: 82, y0: 20, y1: 84 };
+
+    function insideTree(px, py, margin = 8) {
+        if (px < POS_BOUNDS.x0 || px > POS_BOUNDS.x1 || py < POS_BOUNDS.y0 || py > POS_BOUNDS.y1) return false;
+        const x = (px / 100) * 320;
+        const y = (py / 100) * 380;
+        return TIERS.some((t) => {
+            if (y < t.apex + 10 || y > t.base - 2) return false;
+            const half = ((y - t.apex) / (t.base - t.apex)) * t.half;
+            return Math.abs(x - 160) <= half - margin;
+        });
+    }
+
+    function autoCoordinates() {
+        const existing = (state.tree?.ornaments || []).map((o) => ({ x: o.pos_x * 3.2, y: o.pos_y * 3.8 }));
+        let best = null;
+        let bestScore = -1;
+        for (let i = 0; i < 400 && (best === null || i < 60); i++) {
+            const px = POS_BOUNDS.x0 + Math.random() * (POS_BOUNDS.x1 - POS_BOUNDS.x0);
+            const py = 24 + Math.random() * (POS_BOUNDS.y1 - 26);
+            if (!insideTree(px, py, 12)) continue;
+            const x = px * 3.2, y = py * 3.8;
+            let score = 999;
+            for (const e of existing) score = Math.min(score, Math.hypot(e.x - x, e.y - y));
+            score += Math.random() * 6;
+            if (score > bestScore) { bestScore = score; best = { px, py }; }
+        }
+        if (!best) best = { px: 50, py: 60 };
+        return { pos_x: Number(best.px.toFixed(1)), pos_y: Number(best.py.toFixed(1)) };
+    }
+
+    function buildBulbs() {
+        const g = $('tree-bulbs');
+        if (!g || g.childElementCount) return;
+        const colors = ['#fde047', '#f87171', '#4ade80', '#7dd3fc', '#f0abfc'];
+        const ns = 'http://www.w3.org/2000/svg';
+        let ci = 0;
+        document.querySelectorAll('#tree-svg .garland-path').forEach((path, row) => {
+            const len = path.getTotalLength();
+            const count = 6 + row * 2;
+            for (let k = 0; k < count; k++) {
+                const p = path.getPointAtLength(((k + 0.5) / count) * len);
+                const color = colors[ci++ % colors.length];
+                const delay = `${((k * 0.37 + row * 0.5) % 2.2).toFixed(2)}s`;
+                const halo = document.createElementNS(ns, 'circle');
+                halo.setAttribute('class', 'bulb-halo');
+                halo.setAttribute('cx', p.x.toFixed(1));
+                halo.setAttribute('cy', p.y.toFixed(1));
+                halo.setAttribute('r', '7');
+                halo.setAttribute('fill', color);
+                halo.setAttribute('filter', 'url(#tr-blur)');
+                halo.style.animationDelay = delay;
+                const bulb = document.createElementNS(ns, 'circle');
+                bulb.setAttribute('class', 'bulb');
+                bulb.setAttribute('cx', p.x.toFixed(1));
+                bulb.setAttribute('cy', p.y.toFixed(1));
+                bulb.setAttribute('r', '3.4');
+                bulb.setAttribute('fill', color);
+                bulb.style.animationDelay = delay;
+                g.append(halo, bulb);
+            }
+        });
+    }
+
+    function renderLevel(tree) {
+        const lvl = tree.level.level;
+        const count = tree.total_ornaments;
+        $('tree-stage').dataset.level = String(lvl);
+        $('tree-level-text').textContent = `${lvl}-daraja · ${cleanText(tree.level.title)}`;
+        const fill = $('lp-fill');
+        const caption = $('lp-caption');
+        if (tree.level.next_at) {
+            const floor = LEVEL_FLOORS[lvl] || 0;
+            const pct = clamp(((count - floor) / (tree.level.next_at - floor)) * 100, 3, 100);
+            fill.style.width = `${pct}%`;
+            caption.textContent = `${lvl + 1}-darajagacha yana ${tree.level.next_at - count} ta o‘yinchoq`;
+        } else {
+            fill.style.width = '100%';
+            caption.textContent = 'Eng yuqori daraja — afsonaviy archa!';
+        }
+    }
+
+    function renderTree(tree, opts = {}) {
         state.tree = tree;
         const isSelf = tree.owner.is_self;
-        $('tree-title').textContent = isSelf
-            ? 'Mening Archam'
-            : `${tree.owner.first_name}ning Archasi`;
-        $('tree-level-badge').textContent = `${tree.level.level}-daraja · ${tree.level.title}`;
-        $('tree-count-label').textContent = `${tree.total_ornaments} ta o‘yinchoq`;
-        $('wishes-count-pill').textContent = String(tree.total_ornaments);
+        const ownerName = cleanText(tree.owner.first_name) || 'Do‘st';
+        $('tree-title').textContent = isSelf ? 'Mening archam' : `${ownerName}ning archasi`;
+        $('tree-count-label').textContent = `${fmt(tree.total_ornaments)} ta o‘yinchoq`;
+        $('wishes-count-pill').textContent = fmt(tree.total_ornaments);
         $('my-tree-btn').classList.toggle('hidden', isSelf);
-        if ($('share-story-btn')) {
-            $('share-story-btn').classList.toggle('hidden', !isSelf || typeof tg?.shareToStory !== 'function');
-        }
+        $('share-story-btn').classList.toggle('hidden', !isSelf || typeof tg?.shareToStory !== 'function');
+        $('hang-label').textContent = isSelf ? 'O‘z archamga bezak va tilak qo‘shish' : `${ownerName}ning archasiga o‘yinchoq osish`;
+        renderLevel(tree);
         syncBackButton();
-
-        $('hang-ornament-btn').innerHTML = isSelf
-            ? `<span class="ico-wrap">${ICONS.gift}</span> O‘z archamga bezak va tilak qo‘shish`
-            : `<span class="ico-wrap">${ICONS.gift}</span> ${escapeHtml(tree.owner.first_name)}ning archasiga o‘yinchoq osish`;
 
         const layer = $('ornaments-layer');
         layer.innerHTML = '';
         tree.ornaments.forEach((o, idx) => {
             const btn = document.createElement('button');
-            btn.className = 'ornament-item';
+            btn.type = 'button';
+            btn.className = `ornament-item${o.is_mine ? ' mine' : ''}${o.id === opts.freshId ? ' fresh' : ''}`;
             btn.style.left = `${o.pos_x}%`;
             btn.style.top = `${o.pos_y}%`;
-            btn.style.animationDelay = `${(idx % 6) * 0.25}s`;
+            btn.style.animationDelay = o.id === opts.freshId ? '' : `${-((idx * 0.53) % 3.4).toFixed(2)}s`;
             btn.innerHTML = ornIcon(o.ornament_type);
-            btn.title = o.author_name;
-            btn.addEventListener('click', () => openWishModal(o));
+            btn.setAttribute('aria-label', `${o.author_name} tilagi`);
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.placing) return;
+                btn.classList.add('pop');
+                haptic('light');
+                setTimeout(() => {
+                    btn.classList.remove('pop');
+                    openWishModal(o);
+                }, 160);
+            });
             layer.appendChild(btn);
         });
 
         const list = $('wishes-list');
         if (!tree.ornaments.length) {
-            list.innerHTML = `<p class="muted center-text">Hozircha o‘yinchoqlar yo‘q. ${isSelf ? 'Do‘stlaringizga link yuboring!' : 'Birinchi bo‘lib tilak yozib keting!'}</p>`;
-        } else {
-            list.innerHTML = tree.ornaments.map((o) => `
-                <div class="wish-card" data-oid="${o.id}">
-                    <div class="wish-card-top">
-                        <strong class="title-with-ico"><span class="ico-wrap">${ornIcon(o.ornament_type)}</span> ${escapeHtml(o.author_name)}</strong>
-                        <span class="muted small">${escapeHtml(o.created_at.slice(0, 16))}</span>
-                    </div>
-                    <div class="wish-card-text">${escapeHtml(o.message)}</div>
-                </div>
-            `).join('');
-            list.querySelectorAll('.wish-card').forEach((card) => {
-                card.addEventListener('click', () => {
-                    const oid = Number(card.dataset.oid);
-                    const found = tree.ornaments.find((x) => x.id === oid);
-                    if (found) openWishModal(found);
-                });
-            });
+            list.innerHTML = `
+                <div class="empty-state">
+                    <div class="hero-icon-badge">${ICONS.gift}</div>
+                    <p>${isSelf ? 'Hozircha tilaklar yo‘q. Havolani do‘stlaringizga yuboring!' : 'Birinchi bo‘lib o‘yinchoq osib, tilak yozib keting!'}</p>
+                </div>`;
+            return;
         }
+        list.innerHTML = tree.ornaments.map((o) => `
+            <button class="wish-card" type="button" data-oid="${o.id}">
+                <span class="wish-orn">${ornIcon(o.ornament_type)}</span>
+                <span class="wish-main">
+                    <span class="wish-card-top">
+                        <span class="wish-author">${escapeHtml(o.author_name)}</span>
+                        <span class="wish-date">${escapeHtml(formatDate(o.created_at))}</span>
+                    </span>
+                    <span class="wish-card-text">${escapeHtml(o.message)}</span>
+                </span>
+            </button>
+        `).join('');
+        list.querySelectorAll('.wish-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                const found = tree.ornaments.find((x) => x.id === Number(card.dataset.oid));
+                if (found) openWishModal(found);
+            });
+        });
     }
 
     function openWishModal(o) {
-        haptic('light');
-        $('wm-emoji').innerHTML = ornIcon(o.ornament_type);
+        const wrap = $('wm-emoji');
+        wrap.innerHTML = ornIcon(o.ornament_type);
+        wrap.style.animation = 'none';
+        void wrap.offsetWidth;
+        wrap.style.animation = '';
         $('wm-author').textContent = o.author_name;
-        $('wm-date').textContent = o.created_at.slice(0, 16);
+        $('wm-date').textContent = formatDate(o.created_at);
         $('wm-message').textContent = o.message;
         const btn = $('wm-share-btn');
         if (state.tree?.owner.is_self) {
-            btn.innerHTML = `<span class="ico-wrap">${ICONS.share}</span> Archamni do‘stlarga yuborish`;
+            btn.innerHTML = `${ICONS.share} Archamni do‘stlarga yuborish`;
             btn.onclick = () => {
-                $('wish-modal').classList.add('hidden');
-                syncBackButton();
-                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
+                closeModal('wish-modal');
+                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, SHARE_TEXT);
             };
         } else {
-            btn.innerHTML = `<span class="ico-wrap">${ICONS.tree}</span> O‘z archamga o‘tish`;
+            btn.innerHTML = `${ICONS.tree} O‘z archamga o‘tish`;
             btn.onclick = () => {
-                $('wish-modal').classList.add('hidden');
+                closeModal('wish-modal');
                 switchToMyTree();
             };
         }
-        $('wish-modal').classList.remove('hidden');
-        syncBackButton();
+        openModal('wish-modal');
+    }
+
+    function updatePickedLabel() {
+        const info = state.ornamentTypes[state.selectedOrnament];
+        $('picked-label').textContent = info ? cleanText(info.label) : '';
+    }
+
+    function updateSubmitLabel() {
+        $('submit-ornament-label').textContent = state.placeMode === 'manual' ? 'Joyini tanlash' : 'Archaga osish';
     }
 
     function openAddOrnamentModal() {
+        if (!state.tree) return;
         haptic('light');
         const picker = $('ornament-picker');
         const entries = Object.entries(state.ornamentTypes);
-        if (!state.selectedOrnament || !state.ornamentTypes[state.selectedOrnament]) {
+        if (!state.ornamentTypes[state.selectedOrnament]) {
             state.selectedOrnament = entries[0]?.[0] || 'star';
         }
         picker.innerHTML = entries.map(([key, info]) => `
-            <button type="button" class="pick-item ${key === state.selectedOrnament ? 'selected' : ''}" data-type="${key}" title="${escapeHtml(info.label)}">
+            <button type="button" class="pick-item ${key === state.selectedOrnament ? 'selected' : ''}" data-type="${key}" aria-label="${escapeHtml(cleanText(info.label))}">
                 ${ornIcon(key)}
             </button>
         `).join('');
         picker.querySelectorAll('.pick-item').forEach((btn) => {
             btn.addEventListener('click', () => {
                 state.selectedOrnament = btn.dataset.type;
-                picker.querySelectorAll('.pick-item').forEach((x) => x.classList.remove('selected'));
-                btn.classList.add('selected');
-                haptic('light');
+                picker.querySelectorAll('.pick-item').forEach((x) => x.classList.toggle('selected', x === btn));
+                updatePickedLabel();
+                haptic('select');
             });
         });
+        updatePickedLabel();
         $('wish-input').value = '';
+        $('wish-counter').textContent = '0/240';
         $('wish-anon').checked = false;
-        $('add-modal').classList.remove('hidden');
+        document.querySelectorAll('input[name="place-mode"]').forEach((r) => { r.checked = r.value === state.placeMode; });
+        updateSubmitLabel();
+        openModal('add-modal');
+    }
+
+    function readWishForm() {
+        const msg = $('wish-input').value.trim();
+        if (msg.length < 2) {
+            showToast('Kamida 2 ta belgi yozing', 'error');
+            $('wish-input').focus();
+            return null;
+        }
+        return { ornament_type: state.selectedOrnament, message: msg, is_anonymous: $('wish-anon').checked };
+    }
+
+    function submitOrnament() {
+        const form = readWishForm();
+        if (!form) return;
+        if (state.placeMode === 'manual') {
+            closeModal('add-modal');
+            enterPlacing(form);
+            return;
+        }
+        postOrnament(form, autoCoordinates(), $('submit-ornament-btn'));
+    }
+
+    async function postOrnament(form, coords, btn) {
+        if (btn) btn.disabled = true;
+        try {
+            const ownerId = state.tree.owner.telegram_id;
+            const before = new Set(state.tree.ornaments.map((o) => o.id));
+            const res = await postJson('/api/ornament.php', { owner_telegram_id: ownerId, ...form, ...coords });
+            closeModal('add-modal');
+            const fresh = res.tree.ornaments.find((o) => !before.has(o.id) && o.is_mine);
+            renderTree(res.tree, { freshId: fresh?.id });
+            if (fresh) floatLabel(fresh.pos_x, fresh.pos_y, '+1 tilak');
+            haptic('success');
+            showToast('O‘yinchoq va tilak osildi!', 'success');
+            $('tree-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (err) {
+            haptic('error');
+            showToast(err.message, 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function floatLabel(px, py, text) {
+        const el = document.createElement('span');
+        el.className = 'float-label';
+        el.style.left = `${px}%`;
+        el.style.top = `${py - 6}%`;
+        el.textContent = text;
+        $('tree-canvas').appendChild(el);
+        setTimeout(() => el.remove(), 1200);
+    }
+
+    /* Manual placement: tap on the tree to choose the ornament spot */
+    function enterPlacing(form) {
+        state.placing = form;
+        const stage = $('tree-stage');
+        stage.classList.add('placing');
+        $('place-hint').classList.remove('hidden');
+        const ghost = $('place-ghost');
+        ghost.innerHTML = ornIcon(form.ornament_type);
+        ghost.classList.add('hidden');
+        showTab('tab-tree');
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        syncBackButton();
+        haptic('medium');
+    }
+
+    function cancelPlacing() {
+        state.placing = null;
+        $('tree-stage').classList.remove('placing');
+        $('place-hint').classList.add('hidden');
+        $('place-ghost').classList.add('hidden');
         syncBackButton();
     }
 
-    function randomTreeCoordinates() {
-        const y = 26 + Math.random() * 52;
-        const progress = (y - 20) / 62;
-        const halfSpread = 6 + progress * 26;
-        const x = 50 + (Math.random() * 2 - 1) * halfSpread;
-        return { pos_x: Number(x.toFixed(1)), pos_y: Number(y.toFixed(1)) };
+    function pointToPercent(e) {
+        const rect = $('tree-canvas').getBoundingClientRect();
+        return {
+            px: ((e.clientX - rect.left) / rect.width) * 100,
+            py: ((e.clientY - rect.top) / rect.height) * 100,
+        };
     }
 
-    async function submitOrnament() {
-        const msg = $('wish-input').value.trim();
-        if (msg.length < 2) {
-            showToast('Kamida 2 ta belgi yozing');
-            return;
-        }
-        const btn = $('submit-ornament-btn');
-        btn.disabled = true;
-        try {
-            const coords = randomTreeCoordinates();
-            const res = await apiFetch('/api/ornament.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    owner_telegram_id: state.tree.owner.telegram_id,
-                    ornament_type: state.selectedOrnament,
-                    message: msg,
-                    is_anonymous: $('wish-anon').checked,
-                    ...coords,
-                }),
-            });
-            $('add-modal').classList.add('hidden');
-            renderTree(res.tree);
-            haptic('heavy');
-            showToast('O‘yinchoq va tilak osildi!');
-        } catch (err) {
-            showToast(err.message);
-        } finally {
-            btn.disabled = false;
-        }
+    function initPlacement() {
+        const canvas = $('tree-canvas');
+        const ghost = $('place-ghost');
+        canvas.addEventListener('pointermove', (e) => {
+            if (!state.placing) return;
+            const { px, py } = pointToPercent(e);
+            ghost.style.left = `${px}%`;
+            ghost.style.top = `${py}%`;
+            ghost.style.opacity = insideTree(px, py) ? '1' : '0.35';
+            ghost.classList.remove('hidden');
+        });
+        canvas.addEventListener('click', (e) => {
+            if (!state.placing) return;
+            const { px, py } = pointToPercent(e);
+            if (!insideTree(px, py)) {
+                haptic('warning');
+                showToast('Archaning yashil qismiga bosing');
+                return;
+            }
+            const form = state.placing;
+            cancelPlacing();
+            postOrnament(form, { pos_x: Number(px.toFixed(1)), pos_y: Number(py.toFixed(1)) });
+        });
+        $('place-cancel-btn').onclick = cancelPlacing;
     }
 
     async function switchToMyTree() {
+        if (!state.me) return;
+        cancelPlacing();
         try {
             const res = await apiFetch(`/api/tree.php?owner_id=${state.me.telegram_id}`);
             renderTree(res.tree);
             showTab('tab-tree');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err) {
-            showToast(err.message);
+            showToast(err.message, 'error');
         }
     }
 
-    // Mini-Game: Vector Canvas Graphics (No system emojis)
+    /* ------------------------------------------------------------------
+       Mini-game "Sovg'a tutish" — DPR-sharp canvas, time-based physics
+       ------------------------------------------------------------------ */
+    const GAME_DURATION = 20;
+    const ITEM_TYPES = [
+        { kind: 'gift', pts: 10, w: 40, color: '#f87171' },
+        { kind: 'mandarin', pts: 15, w: 25, color: '#fb923c' },
+        { kind: 'star', pts: 25, w: 12, color: '#fde047' },
+        { kind: 'ice', pts: -10, w: 13, color: '#7dd3fc' },
+        { kind: 'bomb', pts: -20, w: 10, color: '#94a3b8' },
+    ];
+
     const game = {
-        running: false,
-        score: 0,
-        timeLeft: 20,
-        playerX: 170,
-        items: [],
-        raf: null,
-        timerInt: null,
-        spawnTick: 0,
+        running: false, score: 0, elapsed: 0, shownSec: GAME_DURATION,
+        items: [], floats: [], parts: [], stars: [],
+        playerX: 0, targetX: 0, tilt: 0, w: 0, h: 0, s: 1, dpr: 1,
+        raf: null, last: 0, spawnAcc: 0, ctx: null,
     };
 
-    function drawVectorItem(ctx, kind, x, y) {
+    function sizeGame() {
+        const wrap = $('game-canvas-wrap');
+        const canvas = $('game-canvas');
+        const w = wrap.clientWidth;
+        if (!w) return;
+        const top = wrap.getBoundingClientRect().top + window.scrollY;
+        const stack = parseFloat(getComputedStyle(root).getPropertyValue('--stack-h')) || 80;
+        const maxH = Math.max(260, Math.min(560, state.viewportH - top - stack - 16));
+        const h = Math.round(clamp(w * 1.15, 260, maxH));
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const ratio = game.w ? game.playerX / game.w : 0.5;
+        canvas.style.height = `${h}px`;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        game.ctx = canvas.getContext('2d');
+        game.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        game.w = w;
+        game.h = h;
+        game.dpr = dpr;
+        game.s = clamp(w / 340, 0.85, 1.35);
+        game.playerX = game.targetX = ratio * w;
+        game.stars = Array.from({ length: Math.round(w * h / 4500) }, () => ({
+            x: Math.random() * w, y: Math.random() * h * 0.8, r: 0.5 + Math.random() * 1.3, p: Math.random() * 6,
+        }));
+        if (!game.running) drawGame(0);
+    }
+
+    function starPath(ctx, R, r) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? R : r;
+            const ang = (Math.PI / 5) * i - Math.PI / 2;
+            ctx[i === 0 ? 'moveTo' : 'lineTo'](Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+    }
+
+    function drawItem(ctx, it, t) {
+        const s = game.s;
         ctx.save();
-        ctx.translate(x, y);
-        if (kind === 'gift') {
+        ctx.translate(it.x, it.y);
+        ctx.scale(s, s);
+        ctx.rotate(it.rot);
+        if (it.kind === 'gift') {
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.roundRect(-14, -10, 28, 24, 4); ctx.fill();
             ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.roundRect(-16, -14, 32, 8, 3); ctx.fill();
+            ctx.fillStyle = '#fcd34d';
+            ctx.fillRect(-3, -14, 6, 28);
             ctx.beginPath();
-            ctx.roundRect(-14, -12, 28, 24, 4);
+            ctx.ellipse(-6, -17, 6, 4, -0.5, 0, Math.PI * 2);
+            ctx.ellipse(6, -17, 6, 4, 0.5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(-3, -12, 6, 24);
-            ctx.fillRect(-14, -3, 28, 6);
-        } else if (kind === 'mandarin') {
-            ctx.fillStyle = '#f97316';
-            ctx.beginPath();
-            ctx.arc(0, 2, 13, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            ctx.fillRect(-11, -6, 4, 16);
+        } else if (it.kind === 'mandarin') {
+            const g = ctx.createRadialGradient(-4, -3, 2, 0, 2, 14);
+            g.addColorStop(0, '#fed7aa'); g.addColorStop(0.45, '#f97316'); g.addColorStop(1, '#9a3412');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#22c55e';
-            ctx.beginPath();
-            ctx.ellipse(4, -12, 6, 3, -0.5, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.ellipse(5, -12, 6.5, 3, -0.5, 0, Math.PI * 2); ctx.fill();
+        } else if (it.kind === 'star') {
+            ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
+            ctx.shadowBlur = 14;
+            const g = ctx.createLinearGradient(0, -15, 0, 15);
+            g.addColorStop(0, '#fffbeb'); g.addColorStop(0.5, '#fcd34d'); g.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = g;
+            starPath(ctx, 16, 7);
             ctx.fill();
-        } else if (kind === 'star') {
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            for (let i = 0; i < 10; i++) {
-                const rad = i % 2 === 0 ? 15 : 7;
-                const ang = (Math.PI / 5) * i - Math.PI / 2;
-                ctx[i === 0 ? 'moveTo' : 'lineTo'](Math.cos(ang) * rad, Math.sin(ang) * rad);
-            }
-            ctx.closePath();
-            ctx.fill();
-        } else if (kind === 'ice') {
-            ctx.strokeStyle = '#38bdf8';
+        } else if (it.kind === 'ice') {
+            ctx.shadowColor = 'rgba(125, 211, 252, 0.9)';
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = '#bae6fd';
             ctx.lineWidth = 3;
             ctx.lineCap = 'round';
             for (let a = 0; a < 3; a++) {
                 const ang = (Math.PI / 3) * a;
                 ctx.beginPath();
-                ctx.moveTo(Math.cos(ang) * -13, Math.sin(ang) * -13);
-                ctx.lineTo(Math.cos(ang) * 13, Math.sin(ang) * 13);
+                ctx.moveTo(Math.cos(ang) * -14, Math.sin(ang) * -14);
+                ctx.lineTo(Math.cos(ang) * 14, Math.sin(ang) * 14);
                 ctx.stroke();
             }
-            ctx.fillStyle = '#bae6fd';
-            ctx.beginPath();
-            ctx.arc(0, 0, 4, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (kind === 'bomb') {
-            ctx.fillStyle = '#1e293b';
-            ctx.strokeStyle = '#94a3b8';
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (it.kind === 'bomb') {
+            const g = ctx.createRadialGradient(-4, -2, 1, 0, 2, 14);
+            g.addColorStop(0, '#64748b'); g.addColorStop(1, '#0f172a');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-4, -13, 8, 5);
+            ctx.strokeStyle = '#a16207';
             ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(0, 2, 13, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.strokeStyle = '#facc15';
-            ctx.beginPath();
-            ctx.moveTo(4, -10);
-            ctx.lineTo(10, -16);
-            ctx.stroke();
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath();
-            ctx.arc(11, -17, 3.5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.moveTo(0, -13); ctx.quadraticCurveTo(6, -18, 10, -16); ctx.stroke();
+            ctx.fillStyle = (Math.floor(t * 12) % 2) ? '#fde047' : '#f97316';
+            ctx.beginPath(); ctx.arc(11, -16, 3.2, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
     }
 
-    function drawSantaBag(ctx, x, y) {
+    function drawSack(ctx, x, y) {
+        const s = game.s;
         ctx.save();
         ctx.translate(x, y);
-        // Red sack body
-        ctx.fillStyle = '#dc2626';
-        ctx.strokeStyle = '#fca5a5';
-        ctx.lineWidth = 2;
+        ctx.scale(s, s);
+        ctx.rotate(game.tilt);
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        const g = ctx.createLinearGradient(0, -14, 0, 26);
+        g.addColorStop(0, '#ef4444'); g.addColorStop(1, '#991b1b');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.roundRect(-28, -16, 56, 36, 12);
+        ctx.moveTo(-26, -10);
+        ctx.quadraticCurveTo(-38, 22, -16, 26);
+        ctx.lineTo(16, 26);
+        ctx.quadraticCurveTo(38, 22, 26, -10);
+        ctx.closePath();
         ctx.fill();
-        ctx.stroke();
-        // Gold rim
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.roundRect(-24, -20, 48, 8, 4);
-        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.roundRect(-30, -17, 60, 11, 6); ctx.fill();
+        ctx.fillStyle = '#fcd34d';
+        ctx.beginPath(); ctx.arc(0, 8, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.beginPath(); ctx.ellipse(-14, 6, 4, 9, 0.3, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
+    }
+
+    function drawGame(t) {
+        const ctx = game.ctx;
+        if (!ctx) return;
+        const { w, h } = game;
+        ctx.clearRect(0, 0, w, h);
+        for (const st of game.stars) {
+            ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2 + st.p);
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        // snowy ground
+        const gg = ctx.createLinearGradient(0, h - 26, 0, h);
+        gg.addColorStop(0, 'rgba(224,242,254,0.30)'); gg.addColorStop(1, 'rgba(224,242,254,0.08)');
+        ctx.fillStyle = gg;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h - 14);
+        ctx.quadraticCurveTo(w * 0.25, h - 30, w * 0.5, h - 16);
+        ctx.quadraticCurveTo(w * 0.75, h - 4, w, h - 20);
+        ctx.lineTo(w, h);
+        ctx.fill();
+
+        for (const it of game.items) drawItem(ctx, it, t);
+        for (const p of game.parts) {
+            ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        drawSack(ctx, game.playerX, h - 44 * game.s);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const f of game.floats) {
+            ctx.globalAlpha = clamp(f.life, 0, 1);
+            ctx.font = `900 ${Math.round(20 * game.s * (1 + (1 - f.life) * 0.25))}px Nunito, system-ui, sans-serif`;
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(4,13,26,0.8)';
+            ctx.strokeText(f.text, f.x, f.y);
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function burstParticles(x, y, color, good) {
+        const n = good ? 16 : 10;
+        for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = (60 + Math.random() * 160) * game.s;
+            game.parts.push({
+                x, y,
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp - 80 * game.s,
+                r: (1.5 + Math.random() * 2.5) * game.s,
+                color: i % 3 === 0 && good ? '#fde68a' : color,
+                life: 0.7, max: 0.7,
+            });
+        }
+    }
+
+    function bumpHud(id) {
+        const el = $(id);
+        el.classList.remove('bump');
+        void el.offsetWidth;
+        el.classList.add('bump');
+    }
+
+    function pickType() {
+        let r = Math.random() * 100;
+        for (const t of ITEM_TYPES) {
+            r -= t.w;
+            if (r <= 0) return t;
+        }
+        return ITEM_TYPES[0];
+    }
+
+    function gameLoop(now) {
+        if (!game.running) return;
+        const dt = Math.min(0.05, (now - game.last) / 1000 || 0.016);
+        game.last = now;
+        const t = now / 1000;
+        game.elapsed += dt;
+        const progress = clamp(game.elapsed / GAME_DURATION, 0, 1);
+        const left = Math.max(0, GAME_DURATION - game.elapsed);
+
+        const sec = Math.ceil(left);
+        if (sec !== game.shownSec) {
+            game.shownSec = sec;
+            $('game-timer').textContent = String(sec);
+            if (sec <= 5 && sec > 0) haptic('select');
+        }
+        $('game-timebar-fill').style.transform = `scaleX(${left / GAME_DURATION})`;
+
+        // spawn
+        game.spawnAcc += dt;
+        const interval = 0.6 - 0.24 * progress;
+        while (game.spawnAcc >= interval) {
+            game.spawnAcc -= interval;
+            const type = pickType();
+            const margin = 24 * game.s;
+            game.items.push({
+                ...type,
+                x: margin + Math.random() * (game.w - margin * 2),
+                y: -24 * game.s,
+                vy: game.h * (0.36 + 0.32 * progress + Math.random() * 0.22),
+                rot: (Math.random() - 0.5) * 0.6,
+                vr: (Math.random() - 0.5) * 2,
+            });
+        }
+
+        // player
+        const prevX = game.playerX;
+        game.playerX += (game.targetX - game.playerX) * Math.min(1, dt * 16);
+        game.tilt = clamp((game.playerX - prevX) / (dt * 2400 || 1), -0.3, 0.3);
+
+        const catchY = game.h - 52 * game.s;
+        for (let i = game.items.length - 1; i >= 0; i--) {
+            const it = game.items[i];
+            it.y += it.vy * dt;
+            it.rot += it.vr * dt;
+            if (Math.abs(it.y - catchY) < 20 * game.s && Math.abs(it.x - game.playerX) < 36 * game.s) {
+                game.score = Math.max(0, game.score + it.pts);
+                $('game-score').textContent = String(game.score);
+                bumpHud('game-score');
+                const good = it.pts > 0;
+                game.floats.push({ x: it.x, y: catchY - 26 * game.s, text: `${good ? '+' : '−'}${Math.abs(it.pts)}`, color: good ? (it.pts >= 25 ? '#fde047' : '#86efac') : '#fca5a5', life: 1 });
+                burstParticles(it.x, catchY - 10 * game.s, it.color, good);
+                if (!good) {
+                    const wrap = $('game-canvas-wrap');
+                    wrap.classList.remove('hurt');
+                    void wrap.offsetWidth;
+                    wrap.classList.add('hurt');
+                }
+                haptic(good ? 'light' : 'heavy');
+                game.items.splice(i, 1);
+                continue;
+            }
+            if (it.y > game.h + 30) game.items.splice(i, 1);
+        }
+
+        for (let i = game.parts.length - 1; i >= 0; i--) {
+            const p = game.parts[i];
+            p.vy += 420 * game.s * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) game.parts.splice(i, 1);
+        }
+        for (let i = game.floats.length - 1; i >= 0; i--) {
+            const f = game.floats[i];
+            f.y -= 70 * game.s * dt;
+            f.life -= dt * 1.1;
+            if (f.life <= 0) game.floats.splice(i, 1);
+        }
+
+        drawGame(t);
+        if (left <= 0) {
+            finishMiniGame(true);
+            return;
+        }
+        game.raf = requestAnimationFrame(gameLoop);
     }
 
     function initGameControls() {
         const canvas = $('game-canvas');
-        const moveToClientX = (clientX) => {
+        const moveTo = (clientX) => {
             const rect = canvas.getBoundingClientRect();
-            const ratio = canvas.width / rect.width;
-            const x = (clientX - rect.left) * ratio;
-            game.playerX = Math.max(32, Math.min(canvas.width - 32, x));
+            const m = 30 * game.s;
+            game.targetX = clamp(clientX - rect.left, m, game.w - m);
         };
-        canvas.addEventListener('pointerdown', (e) => moveToClientX(e.clientX));
-        canvas.addEventListener('pointermove', (e) => {
-            if (game.running) moveToClientX(e.clientX);
+        canvas.addEventListener('pointerdown', (e) => {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            moveTo(e.clientX);
         });
+        canvas.addEventListener('pointermove', (e) => {
+            if (game.running) moveTo(e.clientX);
+        });
+        window.addEventListener('keydown', (e) => {
+            if (!game.running) return;
+            const step = 48 * game.s;
+            if (e.key === 'ArrowLeft') game.targetX = clamp(game.targetX - step, 30, game.w - 30);
+            if (e.key === 'ArrowRight') game.targetX = clamp(game.targetX + step, 30, game.w - 30);
+        });
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(() => sizeGame()).observe($('game-canvas-wrap'));
+        } else {
+            window.addEventListener('resize', sizeGame);
+        }
     }
 
     function startMiniGame() {
-        const canvas = $('game-canvas');
-        const ctx = canvas.getContext('2d');
-        game.running = true;
-        game.score = 0;
-        game.timeLeft = 20;
-        game.items = [];
-        game.spawnTick = 0;
+        if (!game.w) sizeGame();
+        Object.assign(game, {
+            running: true, score: 0, elapsed: 0, shownSec: GAME_DURATION,
+            items: [], floats: [], parts: [], spawnAcc: 0.4, last: performance.now(),
+            playerX: game.w / 2, targetX: game.w / 2,
+        });
         $('game-score').textContent = '0';
-        $('game-timer').textContent = '20';
+        $('game-timer').textContent = String(GAME_DURATION);
+        $('game-timebar-fill').style.transform = 'scaleX(1)';
         $('game-overlay').classList.add('hidden');
+        setVerticalSwipes(false);
         haptic('medium');
-
-        const types = [
-            { kind: 'gift', pts: 10, w: 40 },
-            { kind: 'mandarin', pts: 15, w: 25 },
-            { kind: 'star', pts: 25, w: 12 },
-            { kind: 'ice', pts: -10, w: 13 },
-            { kind: 'bomb', pts: -20, w: 10 },
-        ];
-
-        function pickType() {
-            let r = Math.random() * 100;
-            for (const t of types) {
-                r -= t.w;
-                if (r <= 0) return t;
-            }
-            return types[0];
-        }
-
-        clearInterval(game.timerInt);
-        game.timerInt = setInterval(() => {
-            game.timeLeft--;
-            $('game-timer').textContent = String(Math.max(0, game.timeLeft));
-            if (game.timeLeft <= 0) {
-                finishMiniGame();
-            }
-        }, 1000);
-
-        function loop() {
-            if (!game.running) return;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            game.spawnTick++;
-            if (game.spawnTick % 18 === 0) {
-                const t = pickType();
-                game.items.push({
-                    x: 24 + Math.random() * (canvas.width - 48),
-                    y: -20,
-                    vy: 2.8 + Math.random() * 2.4,
-                    ...t,
-                });
-            }
-
-            const catchY = canvas.height - 40;
-            for (let i = game.items.length - 1; i >= 0; i--) {
-                const it = game.items[i];
-                it.y += it.vy;
-                drawVectorItem(ctx, it.kind, it.x, it.y);
-
-                if (Math.abs(it.y - catchY) < 26 && Math.abs(it.x - game.playerX) < 38) {
-                    game.score = Math.max(0, game.score + it.pts);
-                    $('game-score').textContent = String(game.score);
-                    haptic(it.pts > 0 ? 'light' : 'heavy');
-                    game.items.splice(i, 1);
-                    continue;
-                }
-                if (it.y > canvas.height + 24) {
-                    game.items.splice(i, 1);
-                }
-            }
-
-            drawSantaBag(ctx, game.playerX, catchY);
-            game.raf = requestAnimationFrame(loop);
-        }
-        loop();
+        cancelAnimationFrame(game.raf);
+        game.raf = requestAnimationFrame(gameLoop);
     }
 
-    async function finishMiniGame() {
+    async function finishMiniGame(save) {
+        if (!game.running) return;
         game.running = false;
-        clearInterval(game.timerInt);
         cancelAnimationFrame(game.raf);
+        setVerticalSwipes(true);
+        game.items = [];
+        game.floats = [];
+        game.parts = [];
+        drawGame(performance.now() / 1000);
 
         const finalScore = game.score;
+        const overlay = $('game-overlay-content');
         $('game-overlay').classList.remove('hidden');
-        $('game-overlay-content').innerHTML = `
+        overlay.innerHTML = `
             <div class="hero-icon-badge">${ICONS.award}</div>
-            <h3>Natija: ${finalScore} ball!</h3>
-            <p class="muted small">Saqlanmoqda...</p>
+            <div class="result-score">${fmt(finalScore)}</div>
+            <p class="muted small">Natija saqlanmoqda...</p>
         `;
+        if (!save) return;
 
         try {
-            const res = await apiFetch('/api/game_score.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ score: finalScore }),
-            });
+            const res = await postJson('/api/game_score.php', { score: finalScore });
             state.me.best_score = res.best_score;
-            $('game-best-score').textContent = String(res.best_score);
-
-            $('game-overlay-content').innerHTML = `
-                <div class="hero-icon-badge">${res.is_new_record ? ICONS.trophy : ICONS.award}</div>
-                <h3>${res.is_new_record ? 'Yangi rekord! ' : 'Natija: '}${finalScore} ball</h3>
-                <p class="muted small">Eng yaxshi natijangiz: <b>${res.best_score}</b></p>
+            $('game-best-score').textContent = fmt(res.best_score);
+            haptic(res.is_new_record ? 'success' : 'medium');
+            overlay.innerHTML = `
+                <div class="hero-icon-badge ${res.is_new_record ? '' : 'success'}">${res.is_new_record ? ICONS.crown : ICONS.award}</div>
+                <h3>${res.is_new_record ? 'Yangi rekord!' : 'Ajoyib natija!'}</h3>
+                <div class="result-score">${fmt(finalScore)}</div>
+                <p class="muted small">Eng yaxshi natijangiz: <b class="gold-text">${fmt(res.best_score)}</b> ball</p>
                 <div class="stack-list">
-                    <button id="replay-game-btn" class="primary-btn"><span class="ico-wrap">${ICONS.refresh}</span> Qayta o‘ynash</button>
-                    <button id="share-score-btn" class="share-btn"><span class="ico-wrap">${ICONS.share}</span> Do‘stlarni chaqirish</button>
+                    <button id="replay-game-btn" class="btn btn-primary" type="button">${ICONS.refresh} Qayta o‘ynash</button>
+                    <button id="share-score-btn" class="btn btn-gold" type="button">${ICONS.share} Do‘stlarni chaqirish</button>
                 </div>
             `;
             $('replay-game-btn').onclick = startMiniGame;
             $('share-score-btn').onclick = () => {
-                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Mendan o‘ta olasanmi va archamga tilak yozib ket!`);
+                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Mendan o‘ta olasanmi? Archamga tilak ham yozib ket!`);
             };
         } catch (err) {
-            showToast(err.message);
+            showToast(err.message, 'error');
+            overlay.innerHTML = `
+                <div class="hero-icon-badge">${ICONS.alert}</div>
+                <div class="result-score">${fmt(finalScore)}</div>
+                <p class="muted small">Natijani saqlab bo‘lmadi</p>
+                <div class="stack-list"><button id="replay-game-btn" class="btn btn-primary" type="button">${ICONS.refresh} Qayta o‘ynash</button></div>
+            `;
+            $('replay-game-btn').onclick = startMiniGame;
         }
     }
 
-    // Prediction & Leaderboard
+    /* ------------------------------------------------------------------
+       2027 prediction (gift box opening)
+       ------------------------------------------------------------------ */
+    function giftBurst() {
+        const host = $('gb-burst');
+        const colors = ['#fde047', '#f87171', '#4ade80', '#7dd3fc', '#f0abfc', '#fcd34d'];
+        host.innerHTML = '';
+        for (let i = 0; i < 28; i++) {
+            const a = (Math.PI * 2 * i) / 28 + Math.random() * 0.3;
+            const d = 60 + Math.random() * 70;
+            const el = document.createElement('i');
+            el.style.background = colors[i % colors.length];
+            el.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+            el.style.setProperty('--dy', `${Math.sin(a) * d - 20}px`);
+            el.style.setProperty('--rot', `${Math.round(Math.random() * 540)}deg`);
+            el.style.borderRadius = i % 2 ? '50%' : '2px';
+            host.appendChild(el);
+        }
+        setTimeout(() => { host.innerHTML = ''; }, 1000);
+    }
+
     function renderPrediction(pred) {
         if (!pred) return;
-        $('prediction-gift-icon').innerHTML = ICONS.sparkles;
-        $('prediction-text').textContent = pred.text;
-        $('prediction-word').textContent = `2027 so‘zingiz: ${pred.word}`;
-        $('prediction-word').classList.remove('hidden');
-        $('open-prediction-btn').innerHTML = `<span class="ico-wrap">${ICONS.checkCircle}</span> Bugungi bashorat ochildi`;
-        $('open-prediction-btn').disabled = true;
+        $('prediction-box').classList.add('revealed');
+        $('gift-box').classList.add('opened', 'done');
+        $('prediction-text').textContent = cleanText(pred.text);
+        const word = $('prediction-word');
+        word.innerHTML = `${ICONS.sparkles}<span></span>`;
+        word.querySelector('span').textContent = `2027 so‘zingiz: ${cleanText(pred.word)}`;
+        word.classList.remove('hidden');
+        const btn = $('open-prediction-btn');
+        btn.innerHTML = `${ICONS.checkCircle} Ertaga yangi bashorat`;
+        btn.disabled = true;
+        btn.className = 'btn btn-ghost';
     }
 
     async function openPrediction() {
         const btn = $('open-prediction-btn');
+        const box = $('gift-box');
         btn.disabled = true;
+        box.classList.add('shaking');
+        haptic('medium');
         try {
-            const res = await apiFetch('/api/prediction.php', { method: 'POST' });
+            const [res] = await Promise.all([apiFetch('/api/prediction.php', { method: 'POST' }), sleep(1000)]);
+            box.classList.remove('shaking');
+            box.classList.add('opened');
+            giftBurst();
+            haptic('success');
+            await sleep(450);
             renderPrediction(res.prediction);
-            haptic('heavy');
         } catch (err) {
+            box.classList.remove('shaking');
             btn.disabled = false;
-            showToast(err.message);
+            showToast(err.message, 'error');
         }
     }
 
+    /* ------------------------------------------------------------------
+       Leaderboard
+       ------------------------------------------------------------------ */
     async function loadLeaderboard() {
         try {
-            const res = await apiFetch('/api/leaderboard.php');
-            state.leaderboard = res;
+            state.leaderboard = await apiFetch('/api/leaderboard.php');
             renderLeaderboard();
         } catch (err) {
-            $('leaderboard-list').innerHTML = `<p class="muted center-text">${escapeHtml(err.message)}</p>`;
+            $('leaderboard-list').innerHTML = `<div class="empty-state"><p>${escapeHtml(err.message)}</p></div>`;
         }
     }
 
     function renderLeaderboard() {
         const list = $('leaderboard-list');
-        const rows = state.rankMode === 'players' ? state.leaderboard.top_players : state.leaderboard.top_trees;
+        const isPlayers = state.rankMode === 'players';
+        const rows = (isPlayers ? state.leaderboard.top_players : state.leaderboard.top_trees) || [];
         if (!rows.length) {
-            list.innerHTML = '<p class="muted center-text">Hozircha natijalar yo‘q</p>';
+            list.innerHTML = `<div class="empty-state"><div class="hero-icon-badge">${ICONS.trophy}</div><p>Hozircha natijalar yo‘q — birinchi bo‘ling!</p></div>`;
             return;
         }
         list.innerHTML = rows.map((r, i) => {
-            const cls = i === 0 ? 'm1' : i === 1 ? 'm2' : i === 2 ? 'm3' : '';
-            const val = state.rankMode === 'players'
-                ? `${r.best_score} ball`
-                : `<span class="title-with-ico">${r.ornaments_count} <span class="ico-wrap gold">${ICONS.tree}</span></span>`;
+            const pos = i === 0 ? `<span class="rank-pos p1">${ICONS.crown}</span>` : `<span class="rank-pos ${i < 3 ? `p${i + 1}` : ''}">${i + 1}</span>`;
+            const val = isPlayers
+                ? `${fmt(r.best_score)} <small class="muted">ball</small>`
+                : `${fmt(r.ornaments_count)} ${ICONS.gift}`;
             return `
                 <div class="rank-row ${r.is_me ? 'me' : ''}">
-                    <div><span class="rank-medal ${cls}">${i + 1}</span>${escapeHtml(r.first_name)}</div>
-                    <strong>${val}</strong>
-                </div>
-            `;
+                    ${pos}
+                    <span class="avatar" style="${avatarStyle(r.telegram_id)}">${escapeHtml(firstLetter(r.first_name))}</span>
+                    <span class="rank-name">${escapeHtml(r.first_name)}${r.is_me ? ' <small class="gold-text">(siz)</small>' : ''}</span>
+                    <span class="rank-val">${val}</span>
+                </div>`;
         }).join('');
     }
 
-    // Admin Panel
+    /* ------------------------------------------------------------------
+       Admin panel
+       ------------------------------------------------------------------ */
+    const BC_STATUS = {
+        pending: ['Navbatda', 'gold'],
+        running: ['Yuborilmoqda', 'gold'],
+        completed: ['Yakunlandi', 'green'],
+        cancelled: ['Bekor qilindi', 'red'],
+        failed: ['Xato', 'red'],
+    };
+
+    async function adminAction(body, okMsg) {
+        try {
+            await postJson('/api/admin.php', body);
+            if (okMsg) showToast(okMsg, 'success');
+            loadAdminStats();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    function statTile(icon, label, value, tone = '') {
+        return `<div class="stat-tile ${tone}"><span class="stat-ico">${ICONS[icon]}</span><div class="stat-body"><span>${label}</span><strong>${value}</strong></div></div>`;
+    }
+
     async function loadAdminStats() {
         if (!state.me?.is_admin) return;
         try {
             const res = await apiFetch('/api/admin.php?action=stats');
             const s = res.stats;
-            $('admin-stats-grid').innerHTML = `
-                <div class="stat-tile"><span>Jami foydalanuvchi</span><strong>${s.total_users}</strong></div>
-                <div class="stat-tile"><span>Bugungi yangi</span><strong>+${s.today_users}</strong></div>
-                <div class="stat-tile"><span>Kechagi yangi</span><strong>+${s.yesterday_users}</strong></div>
-                <div class="stat-tile"><span>Rassilka oladigan</span><strong>${s.reachable_users}</strong></div>
-                <div class="stat-tile"><span>Bloklaganlar</span><strong>${s.blocked_users}</strong></div>
-                <div class="stat-tile"><span>Jami tilaklar</span><strong>${s.total_ornaments}</strong></div>
-            `;
+            $('admin-stats-grid').innerHTML = [
+                statTile('users', 'Jami foydalanuvchi', fmt(s.total_users)),
+                statTile('userPlus', 'Bugun qo‘shildi', `+${fmt(s.today_users)}`, 'green'),
+                statTile('calendar', 'Kecha qo‘shildi', `+${fmt(s.yesterday_users)}`, 'blue'),
+                statTile('send', 'Xabar oladi', fmt(s.reachable_users), 'green'),
+                statTile('ban', 'Bloklagan', fmt(s.blocked_users), 'red'),
+                statTile('heart', 'Jami tilaklar', fmt(s.total_ornaments)),
+            ].join('');
 
             const bh = $('broadcast-history');
-            bh.innerHTML = res.broadcasts.map((b) => `
-                <div class="admin-item">
-                    <div><b>#${b.id}</b> · Holat: <b>${escapeHtml(b.status)}</b> (${b.sent_count}/${b.total_users}, blok: ${b.blocked_count}, xato: ${b.failed_count})</div>
-                    <div class="muted small">${escapeHtml((b.message_text || '[Media]').slice(0, 70))}</div>
-                    ${['pending', 'running'].includes(b.status) ? `<div class="admin-item-actions"><button class="pill-btn" data-cancel-bc="${b.id}"><span class="ico-wrap">${ICONS.stop}</span> To‘xtatish</button></div>` : ''}
-                </div>
-            `).join('') || '<p class="muted small">Hali rassilka qilinmagan</p>';
-
+            bh.innerHTML = res.broadcasts.map((b) => {
+                const [label, tone] = BC_STATUS[b.status] || [b.status, ''];
+                const total = Number(b.total_users) || 0;
+                const pct = total ? clamp((Number(b.sent_count) / total) * 100, 0, 100) : 0;
+                const active = ['pending', 'running'].includes(b.status);
+                return `
+                    <div class="admin-item">
+                        <div class="admin-item-top">
+                            <span class="admin-item-title">#${b.id}</span>
+                            <span class="status-chip ${tone}">${escapeHtml(label)}</span>
+                        </div>
+                        <div class="admin-item-meta">${escapeHtml(cleanText(b.message_text || '').slice(0, 90) || 'Media xabar')}</div>
+                        <div class="admin-item-meta mt-4">Yuborildi ${fmt(b.sent_count)}/${fmt(total)} · blok ${fmt(b.blocked_count)} · xato ${fmt(b.failed_count)}</div>
+                        <div class="bc-progress"><i style="width:${pct.toFixed(1)}%"></i></div>
+                        ${active ? `<div class="admin-item-actions"><button class="chip-btn danger" type="button" data-cancel-bc="${b.id}">${ICONS.stop} To‘xtatish</button></div>` : ''}
+                    </div>`;
+            }).join('') || '<p class="muted small">Hali rassilka qilinmagan</p>';
             bh.querySelectorAll('[data-cancel-bc]').forEach((btn) => {
                 btn.onclick = async () => {
-                    await apiFetch('/api/admin.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'cancel_broadcast', id: Number(btn.dataset.cancelBc) }),
-                    });
-                    loadAdminStats();
+                    if (await confirmAsk('Rassilkani to‘xtatasizmi?')) {
+                        adminAction({ action: 'cancel_broadcast', id: Number(btn.dataset.cancelBc) }, 'Rassilka to‘xtatildi');
+                    }
                 };
             });
 
-            const hasActiveBc = res.broadcasts.some((b) => ['pending', 'running'].includes(b.status));
+            const hasActive = res.broadcasts.some((b) => ['pending', 'running'].includes(b.status));
             clearTimeout(state.adminPollTimer);
-            if (hasActiveBc && !$('tab-admin').classList.contains('hidden')) {
+            if (hasActive && isOpen('tab-admin')) {
                 state.adminPollTimer = setTimeout(loadAdminStats, 3000);
             }
 
-            const cl = $('admin-channels-list');
-            cl.innerHTML = res.channels.map((c) => `
-                <div class="admin-item">
-                    <div><b>${escapeHtml(c.title)}</b> (${escapeHtml(c.chat_id)}) · ${Number(c.is_active) === 1 ? `${ICONS.dotGreen} Aktiv` : `${ICONS.dotGray} O‘chiq`}</div>
-                    <div class="admin-item-actions">
-                        <button class="pill-btn" data-toggle-ch="${c.id}">${Number(c.is_active) === 1 ? 'O‘chirish' : 'Yoqish'}</button>
-                        <button class="pill-btn" data-del-ch="${c.id}"><span class="ico-wrap">${ICONS.trash}</span> O‘chirish</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="muted small">Majburiy obuna kanallari yo‘q</p>';
+            const activeChip = (on) => (on
+                ? `<span class="status-chip green">${ICONS.dotGreen} Faol</span>`
+                : `<span class="status-chip">${ICONS.dotGray} O‘chiq</span>`);
 
+            const cl = $('admin-channels-list');
+            cl.innerHTML = res.channels.map((c) => {
+                const on = Number(c.is_active) === 1;
+                return `
+                    <div class="admin-item">
+                        <div class="admin-item-top"><span class="admin-item-title">${escapeHtml(c.title)}</span>${activeChip(on)}</div>
+                        <div class="admin-item-meta">${escapeHtml(c.chat_id)}</div>
+                        <div class="admin-item-actions">
+                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-ch="${c.id}">${ICONS.power} ${on ? 'O‘chirish' : 'Yoqish'}</button>
+                            <button class="chip-btn danger" type="button" data-del-ch="${c.id}">${ICONS.trash} O‘chirib tashlash</button>
+                        </div>
+                    </div>`;
+            }).join('') || '<p class="muted small">Majburiy obuna kanallari yo‘q</p>';
             cl.querySelectorAll('[data-toggle-ch]').forEach((btn) => {
-                btn.onclick = async () => {
-                    await apiFetch('/api/admin.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'toggle_channel', id: Number(btn.dataset.toggleCh) }),
-                    });
-                    loadAdminStats();
-                };
+                btn.onclick = () => adminAction({ action: 'toggle_channel', id: Number(btn.dataset.toggleCh) });
             });
             cl.querySelectorAll('[data-del-ch]').forEach((btn) => {
                 btn.onclick = async () => {
-                    await apiFetch('/api/admin.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'delete_channel', id: Number(btn.dataset.delCh) }),
-                    });
-                    loadAdminStats();
+                    if (await confirmAsk('Kanal ro‘yxatdan o‘chirilsinmi?')) {
+                        adminAction({ action: 'delete_channel', id: Number(btn.dataset.delCh) }, 'Kanal o‘chirildi');
+                    }
                 };
             });
 
             const bl = $('admin-banners-list');
-            bl.innerHTML = res.banners.map((b) => `
-                <div class="admin-item">
-                    <div><b>${escapeHtml(b.title)}</b> · Clicks: <b>${b.clicks}</b> · ${Number(b.is_active) === 1 ? `${ICONS.dotGreen} Aktiv` : `${ICONS.dotGray} O‘chiq`}</div>
-                    <div class="admin-item-actions">
-                        <button class="pill-btn" data-toggle-bn="${b.id}">${Number(b.is_active) === 1 ? 'O‘chirish' : 'Yoqish'}</button>
-                        <button class="pill-btn" data-del-bn="${b.id}"><span class="ico-wrap">${ICONS.trash}</span> O‘chirish</button>
-                    </div>
-                </div>
-            `).join('') || '<p class="muted small">Bannerlar yo‘q</p>';
-
+            bl.innerHTML = res.banners.map((b) => {
+                const on = Number(b.is_active) === 1;
+                return `
+                    <div class="admin-item">
+                        <div class="admin-item-top"><span class="admin-item-title">${escapeHtml(b.title)}</span>${activeChip(on)}</div>
+                        <div class="admin-item-meta">Bosishlar: <b>${fmt(b.clicks)}</b></div>
+                        <div class="admin-item-actions">
+                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-bn="${b.id}">${ICONS.power} ${on ? 'O‘chirish' : 'Yoqish'}</button>
+                            <button class="chip-btn danger" type="button" data-del-bn="${b.id}">${ICONS.trash} O‘chirib tashlash</button>
+                        </div>
+                    </div>`;
+            }).join('') || '<p class="muted small">Bannerlar yo‘q</p>';
             bl.querySelectorAll('[data-toggle-bn]').forEach((btn) => {
-                btn.onclick = async () => {
-                    await apiFetch('/api/admin.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'toggle_banner', id: Number(btn.dataset.toggleBn) }),
-                    });
-                    loadAdminStats();
-                };
+                btn.onclick = () => adminAction({ action: 'toggle_banner', id: Number(btn.dataset.toggleBn) });
             });
             bl.querySelectorAll('[data-del-bn]').forEach((btn) => {
                 btn.onclick = async () => {
-                    await apiFetch('/api/admin.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'delete_banner', id: Number(btn.dataset.delBn) }),
-                    });
-                    loadAdminStats();
+                    if (await confirmAsk('Banner o‘chirilsinmi?')) {
+                        adminAction({ action: 'delete_banner', id: Number(btn.dataset.delBn) }, 'Banner o‘chirildi');
+                    }
                 };
             });
         } catch (err) {
-            showToast(err.message);
+            showToast(err.message, 'error');
         }
+    }
+
+    function resetFileDrops(form) {
+        form.querySelectorAll('.file-drop').forEach((drop) => {
+            drop.classList.remove('has-file');
+            const t = drop.querySelector('.file-drop-text');
+            t.textContent = t.dataset.default;
+        });
+    }
+
+    function initFileDrops() {
+        document.querySelectorAll('.file-drop input[type="file"]').forEach((input) => {
+            input.addEventListener('change', () => {
+                const drop = input.closest('.file-drop');
+                const t = drop.querySelector('.file-drop-text');
+                const f = input.files[0];
+                drop.classList.toggle('has-file', Boolean(f));
+                t.textContent = f ? `${f.name} · ${(f.size / 1048576).toFixed(1)} MB` : t.dataset.default;
+            });
+        });
     }
 
     async function sendBroadcast(mode) {
@@ -833,28 +1403,51 @@
         const file = $('bc-media').files[0];
         if (file) fd.append('media', file);
 
+        const btn = mode === 'test' ? $('bc-test-btn') : $('bc-send-btn');
+        btn.disabled = true;
         try {
             const res = await apiFetch('/api/admin.php', { method: 'POST', body: fd });
             if (res.test_sent) {
-                showToast('Test xabar botingizga yuborildi!');
+                showToast('Test xabar sizga yuborildi', 'success');
             } else {
-                showToast('Rassilka ishga tushdi!');
+                showToast('Rassilka ishga tushdi', 'success');
                 $('bc-text').value = '';
                 $('bc-media').value = '';
+                resetFileDrops($('broadcast-form'));
                 loadAdminStats();
             }
         } catch (err) {
-            showToast(err.message);
+            showToast(err.message, 'error');
+        } finally {
+            btn.disabled = false;
         }
     }
 
+    /* ------------------------------------------------------------------
+       Tabs & bootstrap
+       ------------------------------------------------------------------ */
     function showTab(tabId) {
-        document.querySelectorAll('.tab-view').forEach((v) => v.classList.add('hidden'));
-        $(tabId).classList.remove('hidden');
+        const current = document.querySelector('.tab-view:not(.hidden)');
+        if (current && current.id === tabId) return;
+        if (current?.id === 'tab-game' && game.running) finishMiniGame(true);
+        if (tabId !== 'tab-tree' && state.placing) cancelPlacing();
+        document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('hidden', v.id !== tabId));
+        document.body.dataset.tab = tabId;
+        measureStack();
         document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === tabId));
-
+        window.scrollTo({ top: 0 });
+        if (tabId === 'tab-game') requestAnimationFrame(sizeGame);
         if (tabId === 'tab-rank') loadLeaderboard();
         if (tabId === 'tab-admin') loadAdminStats();
+    }
+
+    function getRequestedTreeId() {
+        const params = new URLSearchParams(window.location.search);
+        const qTree = params.get('tree');
+        if (qTree && /^\d+$/.test(qTree)) return qTree;
+        const startParam = tg?.initDataUnsafe?.start_param || '';
+        const m = startParam.match(/^(?:tree_|ref_)(\d+)$/);
+        return m ? m[1] : '';
     }
 
     async function bootstrap(forceCheckSub = false) {
@@ -863,19 +1456,23 @@
             $('outside-tg').classList.remove('hidden');
             return;
         }
-
+        const checkBtn = $('sub-check-btn');
+        if (forceCheckSub) checkBtn.disabled = true;
         try {
             const treeQ = getRequestedTreeId();
             const qs = new URLSearchParams();
             if (treeQ) qs.set('tree', treeQ);
             if (forceCheckSub) qs.set('check_sub', '1');
             const qStr = qs.toString();
-            const url = qStr ? `/api/bootstrap.php?${qStr}` : '/api/bootstrap.php';
-            const data = await apiFetch(url);
+            const data = await apiFetch(qStr ? `/api/bootstrap.php?${qStr}` : '/api/bootstrap.php');
             state.me = data.me;
 
             if (data.subscription_required) {
                 renderSubscriptionGate(data.missing_channels || []);
+                if (forceCheckSub) {
+                    haptic('warning');
+                    showToast('Hali barcha kanallarga obuna bo‘lmadingiz', 'error');
+                }
                 return;
             }
 
@@ -886,26 +1483,44 @@
 
             state.ornamentTypes = data.ornament_types || {};
             state.banner = data.banner || null;
-            $('game-best-score').textContent = String(state.me.best_score || 0);
+            $('game-best-score').textContent = fmt(state.me.best_score || 0);
+            $('nav-admin-btn').classList.toggle('hidden', !state.me.is_admin);
+            if (state.me.today_prediction) renderPrediction(state.me.today_prediction);
 
-            if (state.me.is_admin) {
-                $('nav-admin-btn').classList.remove('hidden');
-            }
-            if (state.me.today_prediction) {
-                renderPrediction(state.me.today_prediction);
-            }
-
+            buildBulbs();
             renderTree(data.tree);
             renderBanner();
+            measureStack();
         } catch (err) {
-            $('loading-view').innerHTML = `<div class="hero-icon-badge">${ICONS.alert}</div><p>${escapeHtml(err.message)}</p>`;
+            if (!$('sub-gate').classList.contains('hidden')) {
+                showToast(err.message, 'error');
+                return;
+            }
+            $('loading-view').innerHTML = `
+                <div class="hero-icon-badge">${ICONS.alert}</div>
+                <p>${escapeHtml(err.message)}</p>
+                <button class="btn btn-primary mt-16" type="button" onclick="location.reload()">${ICONS.refresh} Qayta urinish</button>`;
+        } finally {
+            checkBtn.disabled = false;
         }
     }
 
-    // Event Bindings
+    /* ------------------------------------------------------------------
+       Wiring
+       ------------------------------------------------------------------ */
+    setupTelegram();
+    applyViewport();
+    window.addEventListener('resize', applyViewport);
     hydrateStaticIcons();
     startSnow();
     initGameControls();
+    initPlacement();
+    initFileDrops();
+    if ('ResizeObserver' in window) {
+        const ro = new ResizeObserver(measureStack);
+        ro.observe($('bottom-nav'));
+        ro.observe($('webapp-banner'));
+    }
 
     $('sound-toggle').onclick = toggleSound;
     $('sub-check-btn').onclick = () => bootstrap(true);
@@ -915,75 +1530,74 @@
     $('start-game-btn').onclick = startMiniGame;
     $('open-prediction-btn').onclick = openPrediction;
 
+    $('wish-input').addEventListener('input', (e) => {
+        $('wish-counter').textContent = `${e.target.value.length}/240`;
+    });
+    document.querySelectorAll('input[name="place-mode"]').forEach((r) => {
+        r.addEventListener('change', () => {
+            if (r.checked) {
+                state.placeMode = r.value;
+                updateSubmitLabel();
+                haptic('select');
+            }
+        });
+    });
+
     $('share-tree-btn').onclick = () => {
         const ownerId = state.tree?.owner?.telegram_id || state.me?.telegram_id;
         const url = state.tree?.share_url || state.me?.my_share_url;
-        shareTreeSmart(ownerId, url, 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
+        shareTreeSmart(ownerId, url, SHARE_TEXT);
     };
 
-    if ($('share-story-btn')) {
-        $('share-story-btn').onclick = () => {
-            if (typeof tg?.shareToStory !== 'function') return;
-            haptic('medium');
-            tg.shareToStory(state.me.story_image_url, {
-                text: 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!',
-                widget_link: {
-                    url: state.me.my_share_url,
-                    name: 'Archamga kirish',
-                },
-            });
-        };
-    }
+    $('share-story-btn').onclick = () => {
+        if (typeof tg?.shareToStory !== 'function') return;
+        haptic('medium');
+        tg.shareToStory(state.me.story_image_url, {
+            text: SHARE_TEXT,
+            widget_link: { url: state.me.my_share_url, name: 'Archamga kirish' },
+        });
+    };
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
-        btn.onclick = () => showTab(btn.dataset.tab);
+        btn.onclick = () => {
+            haptic('select');
+            showTab(btn.dataset.tab);
+        };
     });
 
     document.querySelectorAll('.seg-btn').forEach((btn) => {
         btn.onclick = () => {
             state.rankMode = btn.dataset.rank;
-            document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
+            document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            haptic('select');
             renderLeaderboard();
         };
     });
 
-    document.querySelectorAll('[data-close]').forEach((btn) => {
-        btn.onclick = () => {
-            $(btn.dataset.close).classList.add('hidden');
-            syncBackButton();
-        };
+    document.querySelectorAll('[data-close]').forEach((el) => {
+        el.addEventListener('click', () => closeModal(el.dataset.close));
     });
 
     $('admin-refresh-btn').onclick = loadAdminStats;
     $('bc-test-btn').onclick = () => sendBroadcast('test');
-    $('bc-send-btn').onclick = () => {
-        const msg = 'Rostdan ham barcha foydalanuvchilarga yuborasizmi?';
-        if (typeof tg?.showConfirm === 'function') {
-            tg.showConfirm(msg, (ok) => { if (ok) sendBroadcast('send'); });
-        } else if (confirm(msg)) {
-            sendBroadcast('send');
-        }
+    $('bc-send-btn').onclick = async () => {
+        if (await confirmAsk('Rostdan ham barcha foydalanuvchilarga yuborasizmi?')) sendBroadcast('send');
     };
 
     $('channel-form').onsubmit = async (e) => {
         e.preventDefault();
         try {
-            await apiFetch('/api/admin.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'add_channel',
-                    chat_id: $('ch-id').value.trim(),
-                    title: $('ch-title').value.trim(),
-                    invite_url: $('ch-url').value.trim(),
-                }),
+            await postJson('/api/admin.php', {
+                action: 'add_channel',
+                chat_id: $('ch-id').value.trim(),
+                title: $('ch-title').value.trim(),
+                invite_url: $('ch-url').value.trim(),
             });
             e.target.reset();
-            showToast('Kanal qo‘shildi');
+            showToast('Kanal qo‘shildi', 'success');
             loadAdminStats();
         } catch (err) {
-            showToast(err.message);
+            showToast(err.message, 'error');
         }
     };
 
@@ -997,16 +1611,20 @@
         fd.append('target_url', $('bn-url').value.trim());
         const file = $('bn-image').files[0];
         if (file) fd.append('image', file);
-
         try {
             await apiFetch('/api/admin.php', { method: 'POST', body: fd });
             e.target.reset();
-            showToast('Banner saqlandi');
+            resetFileDrops(e.target);
+            showToast('Banner saqlandi', 'success');
             loadAdminStats();
         } catch (err) {
-            showToast(err.message);
+            showToast(err.message, 'error');
         }
     };
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.soundOn) toggleSound();
+    });
 
     bootstrap();
 })();

@@ -110,3 +110,17 @@ SEN BAJARISHING KERAK BO'LGAN ASOSIY VAZIFALAR:
    - `https://tilakcha.vexa.uz/` va assetlar (css, js, icons, favicon, story.php) HTTP 200 qaytarishini hamda `/var/log/nginx/student_tilakcha_error.log` da xatolar yo'qligini tekshir.
    - Oxirida o'zgarishlarni `git commit` qilib GitHub `main` branchga push qil.
 ```
+
+---
+
+## 3. Bajarilgan: 2-bo‘lim (dizayn, brending, responsive) — 2026-12-02
+
+- **Ikonkalar:** Web App’da emoji yo‘q — `icons.js` yagona stroke uslubidagi ~60 SVG ikonka + gradient soyali 12 ta o‘yinchoq (gradientlar `index.php` dagi `#orn-defs` spraytida). Server xatolari/bashoratlardagi emoji `cleanText()` bilan UI da olib tashlanadi.
+- **Brending:** `assets/logo.svg`, `assets/favicon.svg`, `/favicon.ico` (16/32/48), `apple-touch-icon.png`, `icon-192/512.png`, `og-cover.png` (1200×630), `bot-avatar.png/.jpg`. Manbalar `design/` da, qayta chizish: `bin/render_brand.sh` (chrome-headless-shell + ImageMagick).
+- **Bot profili:** nom “Tilakcha — Yangi Yil Archasi”, qisqa/uzun tavsif `bin/setup_bot.php` da; avatar `php bin/setup_bot.php --avatar` (Bot API `setMyProfilePhoto`) bilan o‘rnatildi.
+- **Nginx:** `/favicon.ico` endi haqiqiy fayl beradi (204 emas), `/apple-touch-icon.png`, `/assets/` 7 kunlik kesh.
+- **Story (`story.php`):** fon `src/assets/story-bg.png` (design/story-bg.html), ustiga GD + Inter shrifti bilan ism va tilaklar soni; JPEG q90 (~170KB).
+- **Dizayn tizimi (`app.css`):** tungi navy/emerald fon, oltin aksent, qizil CTA; Telegram `viewportStableHeight`, `safeAreaInset`/`contentSafeAreaInset` → CSS o‘zgaruvchilar; 320px dan desktopgacha responsive, pastki nav + banner balandligi o‘lchanib kontent yopilmaydi; modallar mobil’da bottom-sheet.
+- **Archa:** qatlamli SVG archa, chiroqlar, daraja effektlari (2: chiroqlar yonadi, 3: sovg‘alar + nur, 4: oltin aura/tinsel), progress bar; o‘yinchoq avtomatik bo‘sh joyga yoki “O‘zim tanlayman” rejimida archaga bosib joylanadi (backend chegaralari 18–82 / 20–84 % hisobga olingan).
+- **O‘yin:** DPR-tiniq canvas, ekran o‘lchamiga moslashadi, vaqtga asoslangan fizika, “+10/−20” uchuvchi ballar, zarrachalar, xato tutganda silkinish; o‘yin paytida vertikal swipe o‘chiriladi va banner yashiriladi.
+- **Bashorat:** sovg‘a qutisi silkinib ochiladi, konfetti, matn animatsiya bilan chiqadi. Reyting/Admin bir xil komponentlarda (stat-tile, status-chip, progress).

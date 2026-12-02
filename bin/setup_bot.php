@@ -35,3 +35,25 @@ $menu = Telegram::call('setChatMenuButton', [
     ],
 ]);
 echo "setChatMenuButton: " . json_encode($menu, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+
+// Branding: display name and the texts shown on the bot profile / empty chat.
+$brand = [
+    'setMyName' => ['name' => 'Tilakcha — Yangi Yil Archasi'],
+    'setMyShortDescription' => ['short_description' => 'Archangizni bezating va do‘stlaringizdan 2027-yil uchun tilaklar yig‘ing.'],
+    'setMyDescription' => ['description' => "Tilakcha — Yangi yil archasi.\n\nO‘z archangizni oching, havolani do‘stlaringizga yuboring: ular archangizga o‘yinchoq osib, 2027-yil uchun samimiy tilak yozib ketadi. Sovg‘a tutish o‘yini, reyting va kunlik bashorat ham bor.\n\nBoshlash uchun /start bosing."],
+];
+foreach ($brand as $method => $params) {
+    echo "{$method}: " . json_encode(Telegram::call($method, $params), JSON_UNESCAPED_UNICODE) . PHP_EOL;
+}
+
+// Profile photo (Bot API setMyProfilePhoto): php bin/setup_bot.php --avatar
+if (in_array('--avatar', $argv ?? [], true)) {
+    $avatar = APP_ROOT . '/public/assets/bot-avatar.jpg';
+    $res = is_file($avatar)
+        ? Telegram::call('setMyProfilePhoto', [
+            'photo' => json_encode(['type' => 'static', 'photo' => 'attach://avatar']),
+            'avatar' => new CURLFile($avatar, 'image/jpeg', 'bot-avatar.jpg'),
+        ], true)
+        : ['ok' => false, 'description' => 'bot-avatar.jpg missing, run bin/render_brand.sh'];
+    echo "setMyProfilePhoto: " . json_encode($res, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+}
