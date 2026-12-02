@@ -8,87 +8,87 @@
 
 ## 1. Loyiha Maqsadi va Konsepsiya
 
-Yangi yil shukuhida odamlar bir-biriga o‘zi xohlab tarqatadigan **viral Telegram Bot + Web App (Mini App)** yaratish.
+Yangi yil shukuhida odamlar bir-biriga o‘zi xohlab tarqatadigan **100% Web App (Telegram Mini App) ga asoslangan viral loyiha** yaratish.
 
-Asosiy maqsad:
-- Foydalanuvchilarga o‘zlarining **Yangi yil archasini** yaratish, do‘stlaridan o‘yinchoq va tilaklar yig‘ish, mini-o‘yin o‘ynash va **2027-yil bashoratini** olish imkonini berish.
-- Har bir do‘st kirib o‘yinchoq osganida bot bazasiga yangi obunachi qo‘shilishi orqali auditoriyani organik (reklamasiz) ko‘paytirish.
-- Yig‘ilgan auditoriyaga **Admin Panel** orqali reklama rassilkasi (broadcast), majburiy obuna (sponsor kanallar) va Web App bannerlari orqali monetizatsiya qilish.
+Asosiy tamoyil:
+- Botda **faqat `/start`** buyrug‘i bo‘ladi — boshqa hech qanday buyruqlar (`/help`, `/top`, `/admin` va b.) bo‘lmaydi.
+- Barcha funksiyalar (archa, tilaklar, o‘yin, reyting, bashorat, admin panel) **to‘liq Web App ichida** ishlaydi.
+- Bot menyusidagi tugma ham to‘g‘ridan-to‘g‘ri **Web App** ni ochadi.
+- Har bir do‘st havoladan kirib `/start` bosganida bazaga yangi obunachi qo‘shiladi va keyinchalik admin Web App ichidan barcha bazaga reklama rassilkasini yuborishi mumkin bo‘ladi.
 
 ---
 
 ## 2. Viral Mexanika (Foydalanuvchi Oqimi)
 
-1. **Kirish:** Foydalanuvchi `@TilakchaBot` ga `/start` bosadi (yoki do‘stining linki orqali: `t.me/TilakchaBot?start=tree_<id>`).
-2. **Majburiy Obuna (ixtiyoriy):** Agar admin panelda sponsor kanallar yoqilgan bo‘lsa, foydalanuvchi ko‘rsatilgan kanallarga obuna bo‘lmaguncha archa/o‘yin ochilmaydi.
-3. **Shaxsiy Archa:** Web App ochiladi — qor yog‘ib turgan bayramona sahna va foydalanuvchining shaxsiy archasi ko‘rinadi.
-4. **Tarqatish:** Foydalanuvchi **"Do‘stlarga yuborish"** tugmasini bosadi. Tayyor chiroyli taklif matni ketadi:  
+1. **Kirish (`/start`):** Foydalanuvchi `@TilakchaBot` ga `/start` bosadi (yoki do‘stining linki orqali: `t.me/TilakchaBot?start=tree_<id>`).
+2. **Majburiy Obuna (ixtiyoriy):** Agar admin panelda sponsor kanallar yoqilgan bo‘lsa, bot `/start` da obunani tekshiradi va obuna bo‘lingach Web App tugmasini chiqaradi (shuningdek Web App ichida ham tekshiriladi).
+3. **Web App Ochilishi:** Bitta **"🎄 Archamni ochish"** (`web_app`) tugmasi orqali to‘liq ekranli Yangi yil Web App ochiladi.
+4. **Tarqatish:** Foydalanuvchi Web App ichidagi **"Do‘stlarga yuborish"** tugmasini bosadi. Telegram ulashish oynasi ochilib, tayyor matn va havola ketadi:  
    *«🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!»*
-5. **Do‘stning Harakati:** Do‘sti havoladan kirib botga `/start` bosadi -> do‘stining archasi ochiladi -> 12+ xil o‘yinchoqdan birini tanlaydi, tilak yozadi (ismli yoki anonim) va archaga osadi.
-6. **Bildirishnoma va Zanjir Reaksiyasi:**
-   - Archa egasiga botdan xabar boradi: *«✨ Archangezga yangi o‘yinchoq va tilak qo‘shildi!»*
-   - O‘yinchoq osgan do‘stga esa darhol *«Endi sen ham o‘z archangni yarat!»* tugmasi chiqadi va zanjir bo‘lib tarqalaveradi.
+5. **Do‘stning Harakati:** Do‘sti havoladan kirib botga `/start` bosadi -> Web App ochilganda to‘g‘ridan-to‘g‘ri do‘stining archasi chiqadi -> 12+ xil o‘yinchoqdan birini tanlab tilak yozadi (ismli yoki anonim) va archaga osadi.
+6. **Bildirishnoma va Zanjir:**
+   - Archa egasiga botdan xabar boradi: *«✨ Archangezga yangi o‘yinchoq va tilak qo‘shildi!»* (tagida Web App tugmasi bilan).
+   - O‘yinchoq osgan do‘stga Web App ichida darhol **«🎄 Endi o‘z archangni yarat!»** tugmasi chiqadi va zanjir bo‘lib tarqalaveradi.
 
 ---
 
 ## 3. Web App (Telegram Mini App) Funksiyalari
 
+Butun loyiha 4 ta asosiy tab/bo‘limdan iborat yagona tezkor Web App bo‘ladi:
+
 ### 3.1. Yangi Yil Atmosferasi va Dizayn
 - Mobil qurilmalarga to‘liq mos (mobile-first), tezkor yuklanadigan interfeys.
-- Qor yog‘ish animatsiyasi (Canvas), miltillovchi girlyanda chiroqlari, Yangi yil ohangi (yoqish/o‘chirish tugmasi bilan).
-- Telegram WebApp mavzusi (`viewport`, `MainButton`, `BackButton`, `HapticFeedback`) bilan integratsiya.
+- Qor yog‘ish animatsiyasi (Canvas), miltillovchi girlyanda chiroqlari, Yangi yil ohangi (yoqish/o‘chirish tugmasi).
+- Telegram WebApp API (`expand()`, `MainButton`, `BackButton`, `HapticFeedback`, `openTelegramLink()`) bilan to‘liq integratsiya.
 
-### 3.2. "Mening Archam" Sahifasi
+### 3.2. Tab 1: "Archa" (Mening Archam / Do‘stning Archasi)
 - Archa ustida do‘stlar osgan o‘yinchoqlar (yulduzcha, sharcha, qo‘ng‘iroqcha, qorbobo, sovg‘a, mandarin, konfet va b.).
 - O‘yinchoqni bosganda ichidagi tilak va yuboruvchi ismi (yoki "Sirli do‘st") chiroyli tabrik oynasida ochiladi.
 - **Archa darajalari:** Yig‘ilgan o‘yinchoqlar soniga qarab archa ko‘rinishi boyib boradi (5, 15, 30+ o‘yinchoqda maxsus bezaklar va oltin yulduz ochiladi).
-- **Tilak qoldirish oynasi:** O‘yinchoq turini tanlash, tilak matni, anonim yoki ismli yuborish tanlovi.
+- **Tilak qoldirish oynasi:** Do‘stning archasida o‘yinchoq turini tanlash, tilak matni, anonim yoki ismli yuborish.
+- **Ulashish tugmasi:** Bir bosishda Telegram chat/guruh/story ga link tarqatish.
 
-### 3.3. Mini-o‘yin: "Sovg‘a Tutish" (15–20 soniyalik arkada)
-- Yuqoridan tushayotgan sovg‘alar, mandarinlar va yulduzchalarni Qorbobo qopchasiga tutish (barmoq bilan chap-o‘ng boshqaruv).
+### 3.3. Tab 2: "O‘yin" ("Sovg‘a Tutish" Mini-o‘yini)
+- 15–20 soniyalik tezkor arkada o‘yin: yuqoridan tushayotgan sovg‘alar, mandarinlar va yulduzchalarni Qorbobo qopchasiga tutish (barmoq bilan chap-o‘ng boshqaruv).
 - Tushayotgan muz bo‘laklari yoki ko‘mirga tegmaslik kerak (ball/jon ayiriladi).
-- O‘yin yakunida ball, shaxsiy rekord va **Top-20 Umumiy Reyting (Leaderboard)**.
-- **"Mendan ko‘p ball to‘pla!"** tugmasi orqali do‘stlarga ulashish.
+- O‘yin yakunida ball, shaxsiy rekord va **"Mendan ko‘p ball to‘pla!"** ulashish tugmasi.
 
-### 3.4. "2027-yil Bashorati" (Sehrli Quticha)
-- Kuniga 1 marta (yoki do‘st taklif qilganda qo‘shimcha imkoniyat) sehrli sovg‘a qutisini ochib, 2027-yil uchun kulgili/motivatsion bashorat va shaxsiy ismli tabrik kartochkasini olish.
+### 3.4. Tab 3: "Reyting & Bashorat"
+- **Top-20 Umumiy Reyting (Leaderboard):** Eng ko‘p ball to‘plagan va eng ko‘p o‘yinchoq yig‘gan foydalanuvchilar ro‘yxati.
+- **2027-yil Bashorati (Sehrli Quticha):** Kuniga 1 marta sehrli sovg‘a qutisini ochib, 2027-yil uchun kulgili/motivatsion shaxsiy bashorat va tabrik kartochkasini olish.
 
 ### 3.5. Web App Reklama Banneri
-- Sahifa ostida yoki o‘yin yakuni oynasida admin paneldan boshqariladigan homiy banneri (sarlavha, rasm, havola va bosishlar statistikasi).
+- Sahifa ostida (yoki o‘yin yakuni oynasida) admin paneldan boshqariladigan homiy banneri (sarlavha, rasm, havola va bosishlar statistikasi).
 
 ---
 
-## 4. Telegram Bot Funksiyalari (`@TilakchaBot`)
+## 4. Telegram Bot (`@TilakchaBot` — Minimalistik)
 
-- `/start` (va `tree_<id>`, `ref_<id>` parametrlari):
-  - Foydalanuvchini bazada ro‘yxatdan o‘tkazish.
-  - Referal bog‘lash va taklif qiluvchiga ball/bildirishnoma berish.
-  - Majburiy obunani tekshirish (`getChatMember`).
-  - Web App ni ochuvchi chiroyli menyu va tugma.
-- **Inline Rejim (`@TilakchaBot`):** Istalgan chatda `@TilakchaBot` yozib o‘z archasi havolasini chiroyli kartochka ko‘rinishida yuborish.
-- **Bildirishnomalar:**
-  - Archaga yangi tilak/o‘yinchoq osilganda egasiga xabar yuborish.
-  - Yangi referal qo‘shilganda xabar berish.
-- **Yordamchi buyruqlar:** `/my_tree`, `/top`, `/help`.
+Botda **faqat bitta `/start` buyrug‘i** bo‘ladi (boshqa komandalar yo‘q). Botning vazifasi faqat:
+1. `/start` (va `tree_<id>`, `ref_<id>` payloadlari):
+   - Foydalanuvchini bazada ro‘yxatdan o‘tkazish va referalni bog‘lash.
+   - Majburiy obunani tekshirish (agar yoqilgan bo‘lsa).
+   - Bitta **Web App ochish** tugmasini yuborish (agar `tree_<id>` bilan kirgan bo‘lsa, Web App to‘g‘ridan-to‘g‘ri o‘sha do‘stining archasini ochadi).
+2. **Menu Button:** Chat pastidagi ko‘k menyu tugmasi to‘g‘ridan-to‘g‘ri `https://tilakcha.vexa.uz` Web App ni ochadi.
+3. **Avtomatik bildirishnomalar:** Archaga yangi tilak/o‘yinchoq osilganda egasiga xabar yuborish (tagida Web App tugmasi bilan).
 
 ---
 
-## 5. Admin Panel va Reklama Tizimi (`/admin`)
+## 5. Admin Panel (Web App Ichida)
 
-Faqat `.env` dagi `ADMIN_IDS` ro‘yxatidagi Telegram ID lar uchun ochiq bo‘ladi.
+Admin komandalari ham bo‘lmaydi — `.env` dagi `ADMIN_IDS` ga kiruvchi admin Web App ni ochganida avtomatik **"⚙️ Admin"** bo‘limi (tabi) ko‘rinadi (oddiy foydalanuvchilarga ko‘rinmaydi va serverda `initData` orqali tekshiriladi):
 
 1. **Statistika:**
    - Jami foydalanuvchilar, bugungi va haftalik o‘sish.
    - Faol foydalanuvchilar vs botni bloklaganlar soni.
    - Jami archalar, osilgan o‘yinchoqlar/tilaklar va o‘ynalgan o‘yinlar soni.
 2. **Reklama Rassilkasi (Broadcast):**
-   - Admin botga istalgan postni yuboradi (matn, rasm, video, GIF, inline URL tugmalar bilan).
-   - Yuborishdan oldin ko‘rib chiqish (Preview) va tasdiqlash.
+   - Web App ichidan reklama yaratish: matn (HTML), rasm/video yuklash, inline URL tugma (matn + havola) qo‘shish.
+   - O‘ziga test qilib yuborib ko‘rish (Preview) va barcha bazaga yuborish.
    - Fon worker (queue) orqali Telegram limitlariga mos ravishda (~25 xabar/sekund) xavfsiz tarqatish.
-   - Real vaqt statistikasi (yuborildi / xato / bloklaganlar) va jarayonni to‘xtatish tugmasi.
+   - Real vaqt progressi (yuborildi / xato / bloklaganlar) va bekor qilish imkoni.
 3. **Majburiy Obuna (Sponsor Kanallar):**
-   - Kanal qo‘shish (`chat_id` / `@username` + taklif havolasi).
-   - Kanallarni vaqtincha yoqish/o‘chirish yoki o‘chirib tashlash.
+   - Kanal qo‘shish (`chat_id` / `@username` + taklif havolasi), yoqish/o‘chirish, o‘chirib tashlash.
 4. **Web App Banner Boshqaruvi:**
    - Banner matni, rasmi, linkini o‘zgartirish, yoqish/o‘chirish va click sonini ko‘rish.
 
@@ -104,7 +104,7 @@ Loyiha serverdagi `*.vexa.uz` (`/var/www/startups/tilakcha`) infratuzilmasiga mo
 - **Web Server va SSL:** Nginx + Let's Encrypt HTTPS (`https://tilakcha.vexa.uz`).
 
 ### Xavfsizlik Choralari
-- **Telegram `initData` tekshiruvi:** Har bir Web App API so‘rovi `HMAC-SHA256` orqali serverda tasdiqlanadi (soxta ball yoki birovning nomidan so‘rov yuborishning oldini olish).
+- **Telegram `initData` tekshiruvi:** Har bir Web App API so‘rovi `HMAC-SHA256` orqali serverda tasdiqlanadi (admin API lari qo‘shimcha ravishda `ADMIN_IDS` bo‘yicha tekshiriladi).
 - **Webhook himoyasi:** Telegram `X-Telegram-Bot-Api-Secret-Token` sarlavhasi bilan tekshiruv.
 - **Maxfiy ma’lumotlar:** `BOT_TOKEN`, `ADMIN_IDS`, `WEBHOOK_SECRET` faqat `.env` faylida saqlanadi va GitHub ga yuklanmaydi (`.gitignore`).
 - **Ma’lumotlar bazasi xavfsizligi:** SQLite fayllari web-root dan tashqarida saqlanadi va Nginx orqali yopiladi; barcha so‘rovlar PDO prepared statements bilan yoziladi.
@@ -126,8 +126,8 @@ Loyiha serverdagi `*.vexa.uz` (`/var/www/startups/tilakcha`) infratuzilmasiga mo
 ## 8. Amalga Oshirish Bosqichlari
 
 1. **1-bosqich (Infratuzilma va Baza):** Loyiha katalogi, `.gitignore`, `.env`, SQLite schema va migratsiya, `tilakcha.vexa.uz` Nginx + SSL sozlash.
-2. **2-bosqich (Telegram Bot Core):** Webhook endpoint, `/start`, referal tizimi, majburiy obuna tekshiruvi, inline ulashish va bildirishnomalar.
+2. **2-bosqich (Telegram Bot — faqat `/start`):** Webhook endpoint, `/start` (referal, `tree_<id>`, majburiy obuna, Web App tugmasi), bot Menu Button va bildirishnomalar.
 3. **3-bosqich (Web App — Archa va Tilaklar):** Qor animatsiyasi, interaktiv archa, o‘yinchoq tanlash va tilak osish, tilaklarni o‘qish, ulashish mexanikasi.
-4. **4-bosqich (Mini-o‘yin va Bashorat):** "Sovg‘a tutish" Canvas o‘yini, Top-20 reyting va 2027-yil bashorat qutichasi.
-5. **5-bosqich (Admin Panel va Rassilka):** `/admin` menyusi, statistika, fon rassilka worker, majburiy obuna va Web App banner boshqaruvi.
+4. **4-bosqich (Mini-o‘yin, Reyting va Bashorat):** "Sovg‘a tutish" Canvas o‘yini, Top-20 reyting va 2027-yil bashorat qutichasi.
+5. **5-bosqich (Web App Admin Panel va Rassilka):** Admin tabi, statistika, rasm/video/tugmali rassilka yaratish va fon worker, majburiy obuna va banner boshqaruvi.
 6. **6-bosqich (Testlash va Ishga Tushirish):** `initData` xavfsizlik testi, mobil qurilmalarda tekshirish, webhook ni ulash va ishga tushirish.
