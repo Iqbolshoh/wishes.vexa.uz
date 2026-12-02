@@ -58,62 +58,67 @@ final class Auth
     public static function upsertUser(PDO $pdo, array $tgUser, ?int $referredBy = null, bool $fromBotStart = false): array
     {
         $tid = (int)$tgUser['id'];
-        $username = isset($tgUser['username']) && $tgUser['username'] !== '' ? (string)$tgUser['username'] : null;
+        $username = isset($tgUser['username']) && $tgUser['username'] !== '' ? mb_substr((string)$tgUser['username'], 0, 64) : null;
         $firstName = trim((string)($tgUser['first_name'] ?? 'Do‘st'));
         if ($firstName === '') {
             $firstName = 'Do‘st';
         }
-        $lastName = trim((string)($tgUser['last_name'] ?? ''));
-        $now = date('Y-m-d H:i:s');
+        $firstName = mb_substr($firstName, 0, 128);
+        $lastName = mb_substr(trim((string)($tgUser['last_name'] ?? '')), 0, 128);
 
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE telegram_id = :tid LIMIT 1");
-        $stmt->execute([':tid' => $tid]);
-        $existing = $stmt->fetch();
-
-        if ($existing) {
-            $canMsg = $fromBotStart ? 1 : (int)$existing['can_message'];
-            $isBlocked = $fromBotStart ? 0 : (int)$existing['is_blocked'];
-            $upd = $pdo->prepare("
-                UPDATE users
-                SET username = :username,
-                    first_name = :first_name,
-                    last_name = :last_name,
-                    can_message = :can_message,
-                    is_blocked = :is_blocked,
-                    last_seen_at = :now
-                WHERE telegram_id = :tid
-            ");
-            $upd->execute([
-                ':username' => $username,
-                ':first_name' => $firstName,
-                ':last_name' => $lastName,
-                ':can_message' => $canMsg,
-                ':is_blocked' => $isBlocked,
-                ':now' => $now,
-                ':tid' => $tid,
-            ]);
-        } else {
-            if ($referredBy === $tid) {
-                $referredBy = null;
+        // Fast path: if cached recently and not from /start, avoid unnecessary DB write
+        if (!$fromBotStart) {
+            $cached = Cache::get("user:{$tid}");
+            if (is_array($cached) && ($cached['first_name'] ?? '') === $firstName && ($cached['username'] ?? null) === $username) {
+                return $cached;
             }
-            $ins = $pdo->prepare("
-                INSERT INTO users (telegram_id, username, first_name, last_name, referred_by, can_message, is_blocked, last_seen_at, created_at)
-                VALUES (:tid, :username, :first_name, :last_name, :referred_by, :can_message, 0, :now, :created_at)
-            ");
-            $ins->execute([
-                ':tid' => $tid,
-                ':username' => $username,
-                ':first_name' => $firstName,
-                ':last_name' => $lastName,
-                ':referred_by' => $referredBy,
-                ':can_message' => $fromBotStart ? 1 : 0,
-                ':now' => $now,
-                ':created_at' => $now,
-            ]);
         }
 
-        $stmt->execute([':tid' => $tid]);
-        return $stmt->fetch();
+        if ($referredBy === $tid) {
+            $referredBy = null;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $canMsg = $fromBotStart ? 1 : 0;
+
+        $sql = "
+            INSERT INTO users (telegram_id, username, first_name, last_name, referred_by, can_message, is_blocked, last_seen_at, created_at)
+            VALUES (:tid, :username, :first_name, :last_name, :referred_by, :can_message, 0, :now1, :now2)
+            ON DUPLICATE KEY UPDATE
+                username = VALUES(username),
+                first_name = VALUES(first_name),
+                last_name = VALUES(last_name),
+                can_message = IF(:from_start_1 = 1, 1, can_message),
+                is_blocked = IF(:from_start_2 = 1, 0, is_blocked),
+                last_seen_at = VALUES(last_seen_at)
+        ";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':tid' => $tid,
+            ':username' => $username,
+            ':first_name' => $firstName,
+            ':last_name' => $lastName,
+            ':referred_by' => $referredBy,
+            ':can_message' => $canMsg,
+            ':now1' => $now,
+            ':now2' => $now,
+            ':from_start_1' => $fromBotStart ? 1 : 0,
+            ':from_start_2' => $fromBotStart ? 1 : 0,
+        ]);
+
+        $sel = $pdo->prepare("SELECT * FROM users WHERE telegram_id = :tid LIMIT 1");
+        $sel->execute([':tid' => $tid]);
+        $row = $sel->fetch();
+
+        if ($row) {
+            Cache::set("user:{$tid}", $row, 120);
+        }
+        return $row;
+    }
+
+    public static function invalidateUser(int $tid): void
+    {
+        Cache::del("user:{$tid}");
     }
 
     public static function requireApiUser(PDO $pdo): array

@@ -8,7 +8,8 @@ $ctx = Auth::requireApiUser($pdo);
 $user = $ctx['user'];
 $tid = (int)$user['telegram_id'];
 
-$sub = Telegram::checkSubscriptions($pdo, $tid);
+$forceCheckSub = !empty($_GET['check_sub']);
+$sub = Telegram::checkSubscriptions($pdo, $tid, $forceCheckSub);
 if (!$sub['ok']) {
     jsonResponse([
         'ok' => true,
@@ -37,7 +38,13 @@ if ($tree === null) {
     $tree = TreeService::getTreePayload($pdo, $tid, $tid);
 }
 
-$banner = $pdo->query("SELECT id, title, subtitle, image_url, target_url, button_text FROM banners WHERE is_active = 1 ORDER BY id DESC LIMIT 1")->fetch() ?: null;
+$banner = Cache::remember('active_banner', 300, function () use ($pdo) {
+    $row = $pdo->query("SELECT id, title, subtitle, image_url, target_url, button_text FROM banners WHERE is_active = 1 ORDER BY id DESC LIMIT 1")->fetch();
+    return $row ?: false;
+});
+if ($banner === false) {
+    $banner = null;
+}
 
 $today = date('Y-m-d');
 $todayPrediction = null;
@@ -62,6 +69,7 @@ jsonResponse([
         'is_admin' => Env::isAdmin($tid),
         'today_prediction' => $todayPrediction,
         'my_share_url' => 'https://t.me/' . Env::get('BOT_USERNAME', 'TilakchaBot') . '?start=tree_' . $tid,
+        'story_image_url' => rtrim(Env::get('APP_URL'), '/') . '/story.php?id=' . $tid,
     ],
     'tree' => $tree,
     'ornament_types' => TreeService::ORNAMENTS,

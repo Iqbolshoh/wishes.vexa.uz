@@ -20,22 +20,6 @@ if (!is_array($update)) {
 
 $pdo = Database::pdo();
 
-// Handle block/unblock events
-if (isset($update['my_chat_member'])) {
-    $mcm = $update['my_chat_member'];
-    $tid = (int)($mcm['from']['id'] ?? 0);
-    $newStatus = $mcm['new_chat_member']['status'] ?? '';
-    if ($tid > 0) {
-        if ($newStatus === 'kicked') {
-            $pdo->prepare("UPDATE users SET is_blocked = 1 WHERE telegram_id = :tid")->execute([':tid' => $tid]);
-        } elseif ($newStatus === 'member') {
-            $pdo->prepare("UPDATE users SET is_blocked = 0, can_message = 1 WHERE telegram_id = :tid")->execute([':tid' => $tid]);
-        }
-    }
-    echo 'OK';
-    exit;
-}
-
 function parseStartPayload(string $payload): ?int
 {
     $payload = trim($payload);
@@ -46,6 +30,74 @@ function parseStartPayload(string $payload): ?int
         return (int)$payload;
     }
     return null;
+}
+
+// Handle block/unblock events
+if (isset($update['my_chat_member'])) {
+    $mcm = $update['my_chat_member'];
+    $tid = (int)($mcm['from']['id'] ?? 0);
+    $newStatus = $mcm['new_chat_member']['status'] ?? '';
+    if ($tid > 0) {
+        if ($newStatus === 'kicked') {
+            $pdo->prepare("UPDATE users SET is_blocked = 1 WHERE telegram_id = :tid")->execute([':tid' => $tid]);
+            Auth::invalidateUser($tid);
+        } elseif ($newStatus === 'member') {
+            $pdo->prepare("UPDATE users SET is_blocked = 0, can_message = 1 WHERE telegram_id = :tid")->execute([':tid' => $tid]);
+            Auth::invalidateUser($tid);
+        }
+    }
+    echo 'OK';
+    exit;
+}
+
+// Handle Inline Query (tg.switchInlineQuery sharing)
+if (isset($update['inline_query'])) {
+    $iq = $update['inline_query'];
+    $iqId = (string)$iq['id'];
+    $from = $iq['from'] ?? [];
+    $tid = (int)($from['id'] ?? 0);
+    $firstName = trim((string)($from['first_name'] ?? 'Do‘st'));
+    if ($firstName === '') {
+        $firstName = 'Do‘st';
+    }
+
+    if ($tid > 0) {
+        Auth::upsertUser($pdo, $from);
+    }
+
+    $queryText = trim((string)($iq['query'] ?? ''));
+    $targetId = parseStartPayload($queryText) ?? $tid;
+    $botUser = Env::get('BOT_USERNAME', 'TilakchaBot');
+    $shareUrl = "https://t.me/{$botUser}?start=tree_{$targetId}";
+    $safeName = htmlspecialchars($firstName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    $results = [[
+        'type' => 'article',
+        'id' => 'tree_' . $targetId,
+        'title' => "🎄 {$firstName}ning Yangi yil archasini ulashish",
+        'description' => 'Do‘stingizni archangizga o‘yinchoq va tilak osishga taklif qiling!',
+        'input_message_content' => [
+            'message_text' => "🎄 <b>{$safeName}</b> sizni o‘z Yangi yil archasiga taklif qildi!\n\n✨ Archaga o‘yinchoq osib, 2027-yil uchun chiroyli tilak yozib keting 👇",
+            'parse_mode' => 'HTML',
+        ],
+        'reply_markup' => [
+            'inline_keyboard' => [[
+                [
+                    'text' => '🎁 O‘yinchoq osish va tilak yozish',
+                    'url' => $shareUrl,
+                ],
+            ]],
+        ],
+    ]];
+
+    Telegram::call('answerInlineQuery', [
+        'inline_query_id' => $iqId,
+        'results' => $results,
+        'cache_time' => 10,
+        'is_personal' => true,
+    ]);
+    echo 'OK';
+    exit;
 }
 
 function sendSubscriptionGate(int $chatId, array $missing, string $payload): void
@@ -133,7 +185,7 @@ if (isset($update['callback_query'])) {
         $payload = substr($data, strlen('check_sub:'));
         $tid = (int)$from['id'];
         $user = Auth::upsertUser($pdo, $from, parseStartPayload($payload), true);
-        $sub = Telegram::checkSubscriptions($pdo, $tid);
+        $sub = Telegram::checkSubscriptions($pdo, $tid, true);
 
         if (!$sub['ok']) {
             Telegram::call('answerCallbackQuery', [

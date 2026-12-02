@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$v = '20261202_1';
+$v = '20261202_2';
 ?><!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -119,6 +119,7 @@ $v = '20261202_1';
                 <!-- Primary Tree Actions -->
                 <div class="action-row">
                     <button id="hang-ornament-btn" class="primary-btn full-btn">🎁 O‘yinchoq osish va tilak yozish</button>
+                    <button id="share-story-btn" class="secondary-btn full-btn mt-12 hidden">📸 Telegram Story ga qo‘yish</button>
                 </div>
 
                 <!-- Wishes List -->

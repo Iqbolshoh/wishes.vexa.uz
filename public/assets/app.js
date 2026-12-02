@@ -163,6 +163,46 @@
         } catch (_) {}
     }
 
+    function shareTreeSmart(ownerId, url, text) {
+        haptic('medium');
+        if (tg && typeof tg.switchInlineQuery === 'function' && ownerId) {
+            try {
+                tg.switchInlineQuery(`tree_${ownerId}`, ['users', 'groups']);
+                return;
+            } catch (_) {}
+        }
+        shareLink(url, text);
+    }
+
+    function syncBackButton() {
+        if (!tg?.BackButton) return;
+        const modalOpen = !$('wish-modal').classList.contains('hidden') || !$('add-modal').classList.contains('hidden');
+        const viewingOtherTree = Boolean(state.tree && !state.tree.owner.is_self);
+        if (modalOpen || viewingOtherTree) {
+            tg.BackButton.show();
+        } else {
+            tg.BackButton.hide();
+        }
+    }
+
+    if (tg?.BackButton) {
+        tg.BackButton.onClick(() => {
+            if (!$('wish-modal').classList.contains('hidden')) {
+                $('wish-modal').classList.add('hidden');
+                syncBackButton();
+                return;
+            }
+            if (!$('add-modal').classList.contains('hidden')) {
+                $('add-modal').classList.add('hidden');
+                syncBackButton();
+                return;
+            }
+            if (state.tree && !state.tree.owner.is_self) {
+                switchToMyTree();
+            }
+        });
+    }
+
     function renderSubscriptionGate(channels) {
         $('loading-view').classList.add('hidden');
         $('main-views').classList.add('hidden');
@@ -231,6 +271,10 @@
         $('tree-count-label').textContent = `${tree.total_ornaments} ta o‘yinchoq`;
         $('wishes-count-pill').textContent = String(tree.total_ornaments);
         $('my-tree-btn').classList.toggle('hidden', isSelf);
+        if ($('share-story-btn')) {
+            $('share-story-btn').classList.toggle('hidden', !isSelf || typeof tg?.shareToStory !== 'function');
+        }
+        syncBackButton();
         $('hang-ornament-btn').textContent = isSelf
             ? '🎁 O‘z archamga bezak/tilak qo‘shish'
             : `🎁 ${tree.owner.first_name}ning archasiga o‘yinchoq osish`;
@@ -293,6 +337,7 @@
             };
         }
         $('wish-modal').classList.remove('hidden');
+        syncBackButton();
     }
 
     function openAddOrnamentModal() {
@@ -318,6 +363,7 @@
         $('wish-input').value = '';
         $('wish-anon').checked = false;
         $('add-modal').classList.remove('hidden');
+        syncBackButton();
     }
 
     function randomTreeCoordinates() {
@@ -723,7 +769,7 @@
         if (tabId === 'tab-admin') loadAdminStats();
     }
 
-    async function bootstrap() {
+    async function bootstrap(forceCheckSub = false) {
         if (!state.initData) {
             $('loading-view').classList.add('hidden');
             $('outside-tg').classList.remove('hidden');
@@ -732,7 +778,11 @@
 
         try {
             const treeQ = getRequestedTreeId();
-            const url = treeQ ? `/api/bootstrap.php?tree=${encodeURIComponent(treeQ)}` : '/api/bootstrap.php';
+            const qs = new URLSearchParams();
+            if (treeQ) qs.set('tree', treeQ);
+            if (forceCheckSub) qs.set('check_sub', '1');
+            const qStr = qs.toString();
+            const url = qStr ? `/api/bootstrap.php?${qStr}` : '/api/bootstrap.php';
             const data = await apiFetch(url);
             state.me = data.me;
 
@@ -769,7 +819,7 @@
     initGameControls();
 
     $('sound-toggle').onclick = toggleSound;
-    $('sub-check-btn').onclick = bootstrap;
+    $('sub-check-btn').onclick = () => bootstrap(true);
     $('my-tree-btn').onclick = switchToMyTree;
     $('hang-ornament-btn').onclick = openAddOrnamentModal;
     $('submit-ornament-btn').onclick = submitOrnament;
@@ -777,9 +827,24 @@
     $('open-prediction-btn').onclick = openPrediction;
 
     $('share-tree-btn').onclick = () => {
+        const ownerId = state.tree?.owner?.telegram_id || state.me?.telegram_id;
         const url = state.tree?.share_url || state.me?.my_share_url;
-        shareLink(url, '🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
+        shareTreeSmart(ownerId, url, '🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!');
     };
+
+    if ($('share-story-btn')) {
+        $('share-story-btn').onclick = () => {
+            if (typeof tg?.shareToStory !== 'function') return;
+            haptic('medium');
+            tg.shareToStory(state.me.story_image_url, {
+                text: '🎄 Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilak yozib ket!',
+                widget_link: {
+                    url: state.me.my_share_url,
+                    name: '🎄 Archamga kirish',
+                },
+            });
+        };
+    }
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
         btn.onclick = () => showTab(btn.dataset.tab);
@@ -795,13 +860,19 @@
     });
 
     document.querySelectorAll('[data-close]').forEach((btn) => {
-        btn.onclick = () => $(btn.dataset.close).classList.add('hidden');
+        btn.onclick = () => {
+            $(btn.dataset.close).classList.add('hidden');
+            syncBackButton();
+        };
     });
 
     $('admin-refresh-btn').onclick = loadAdminStats;
     $('bc-test-btn').onclick = () => sendBroadcast('test');
     $('bc-send-btn').onclick = () => {
-        if (confirm('Rostdan ham barcha foydalanuvchilarga yuborasizmi?')) {
+        const msg = 'Rostdan ham barcha foydalanuvchilarga yuborasizmi?';
+        if (typeof tg?.showConfirm === 'function') {
+            tg.showConfirm(msg, (ok) => { if (ok) sendBroadcast('send'); });
+        } else if (confirm(msg)) {
             sendBroadcast('send');
         }
     };

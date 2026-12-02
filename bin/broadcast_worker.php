@@ -44,7 +44,6 @@ $mediaPath = (string)($job['media_path'] ?? '');
 $text = (string)$job['message_text'];
 $adminId = (int)$job['admin_telegram_id'];
 
-// Cache Telegram file_id after first send to avoid re-uploading large files
 $cachedFileId = null;
 
 while (true) {
@@ -59,7 +58,7 @@ while (true) {
         FROM users
         WHERE id > :last_id AND can_message = 1 AND is_blocked = 0
         ORDER BY id ASC
-        LIMIT 50
+        LIMIT 100
     ");
     $batchStmt->execute([':last_id' => $lastId]);
     $users = $batchStmt->fetchAll();
@@ -116,6 +115,7 @@ while (true) {
             if ($code === 403 || str_contains(strtolower((string)($res['description'] ?? '')), 'blocked')) {
                 $blocked++;
                 $pdo->prepare("UPDATE users SET is_blocked = 1 WHERE telegram_id = :tid")->execute([':tid' => $tid]);
+                Auth::invalidateUser($tid);
                 break;
             }
             $failed++;
@@ -137,6 +137,8 @@ while (true) {
         ':id' => $jobId,
     ]);
 }
+
+Cache::del('admin_stats');
 
 $finalStatus = $pdo->query("SELECT status FROM broadcasts WHERE id = {$jobId}")->fetchColumn();
 if ($adminId > 0) {

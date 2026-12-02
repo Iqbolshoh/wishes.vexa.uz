@@ -86,10 +86,21 @@ final class Telegram
         return self::call($method, $params);
     }
 
-    public static function checkSubscriptions(PDO $pdo, int $telegramId): array
+    public static function activeSponsorChannels(PDO $pdo): array
     {
-        $channels = $pdo->query("SELECT id, chat_id, title, invite_url FROM sponsor_channels WHERE is_active = 1 ORDER BY id ASC")->fetchAll();
+        return Cache::remember('sponsor_channels', 300, function () use ($pdo) {
+            return $pdo->query("SELECT id, chat_id, title, invite_url FROM sponsor_channels WHERE is_active = 1 ORDER BY id ASC")->fetchAll();
+        });
+    }
+
+    public static function checkSubscriptions(PDO $pdo, int $telegramId, bool $forceFresh = false): array
+    {
+        $channels = self::activeSponsorChannels($pdo);
         if (empty($channels)) {
+            return ['ok' => true, 'missing' => []];
+        }
+
+        if (!$forceFresh && Cache::get("sub_ok:{$telegramId}") === '1') {
             return ['ok' => true, 'missing' => []];
         }
 
@@ -100,7 +111,6 @@ final class Telegram
                 'user_id' => $telegramId,
             ]);
             if (empty($res['ok'])) {
-                // If bot lacks permission or channel invalid, don't trap users; skip only if not found? Safer: treat as missing only when API confirms non-member
                 $desc = strtolower((string)($res['description'] ?? ''));
                 if (str_contains($desc, 'user not found')) {
                     $missing[] = $ch;
@@ -113,7 +123,13 @@ final class Telegram
             }
         }
 
-        return ['ok' => empty($missing), 'missing' => $missing];
+        if (empty($missing)) {
+            Cache::set("sub_ok:{$telegramId}", '1', 180);
+            return ['ok' => true, 'missing' => []];
+        }
+
+        Cache::del("sub_ok:{$telegramId}");
+        return ['ok' => false, 'missing' => $missing];
     }
 
     public static function webAppUrl(?int $treeOwnerId = null): string
@@ -152,6 +168,7 @@ final class Telegram
         $res = self::sendMessage($ownerTelegramId, $text, $markup);
         if (empty($res['ok']) && (int)($res['error_code'] ?? 0) === 403) {
             $pdo->prepare("UPDATE users SET is_blocked = 1 WHERE telegram_id = :tid")->execute([':tid' => $ownerTelegramId]);
+            Auth::invalidateUser($ownerTelegramId);
         }
     }
 }

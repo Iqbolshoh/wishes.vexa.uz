@@ -12,6 +12,10 @@ $ctx = Auth::requireApiUser($pdo);
 $user = $ctx['user'];
 $tid = (int)$user['telegram_id'];
 
+if (Cache::hitRateLimit("game:{$tid}", 15, 60)) {
+    jsonResponse(['ok' => false, 'error' => 'Juda tez so‘rov yuborildi'], 429);
+}
+
 $body = json_decode(file_get_contents('php://input') ?: '', true);
 $score = isset($body['score']) ? (int)$body['score'] : 0;
 if ($score < 0) {
@@ -25,16 +29,23 @@ $now = date('Y-m-d H:i:s');
 $pdo->prepare("INSERT INTO game_scores (telegram_id, score, played_at) VALUES (:tid, :sc, :now)")
     ->execute([':tid' => $tid, ':sc' => $score, ':now' => $now]);
 
-$bestScore = max((int)$user['best_score'], $score);
+$prevBest = (int)$user['best_score'];
+$bestScore = max($prevBest, $score);
 $playsCount = (int)$user['plays_count'] + 1;
 
-$pdo->prepare("UPDATE users SET best_score = :best, plays_count = :plays WHERE telegram_id = :tid")
-    ->execute([':best' => $bestScore, ':plays' => $playsCount, ':tid' => $tid]);
+$pdo->prepare("UPDATE users SET best_score = :best, plays_count = plays_count + 1 WHERE telegram_id = :tid")
+    ->execute([':best' => $bestScore, ':tid' => $tid]);
+
+Auth::invalidateUser($tid);
+if ($score > $prevBest) {
+    Cache::del('leaderboard');
+}
+Cache::del('admin_stats');
 
 jsonResponse([
     'ok' => true,
     'score' => $score,
     'best_score' => $bestScore,
     'plays_count' => $playsCount,
-    'is_new_record' => $score > (int)$user['best_score'],
+    'is_new_record' => $score > $prevBest,
 ]);

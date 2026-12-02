@@ -66,6 +66,8 @@ final class Predictions
             ':now' => $now,
         ]);
 
+        Auth::invalidateUser($tid);
+
         return [
             'already_opened' => false,
             'text' => $pick['text'],

@@ -12,6 +12,10 @@ $ctx = Auth::requireApiUser($pdo);
 $author = $ctx['user'];
 $authorId = (int)$author['telegram_id'];
 
+if (Cache::hitRateLimit("orn:{$authorId}", 12, 60)) {
+    jsonResponse(['ok' => false, 'error' => 'Juda tez yuboryapsiz, biroz kuting ⏳'], 429);
+}
+
 $body = json_decode(file_get_contents('php://input') ?: '', true);
 if (!is_array($body)) {
     jsonResponse(['ok' => false, 'error' => 'Noto‘g‘ri JSON'], 400);
@@ -42,7 +46,6 @@ if (!$ownerCheck->fetch()) {
     jsonResponse(['ok' => false, 'error' => 'Bunday archa mavjud emas'], 404);
 }
 
-// Spam prevention: max 3 ornaments per author per tree
 $cntStmt = $pdo->prepare("SELECT COUNT(*) FROM ornaments WHERE owner_telegram_id = :oid AND author_telegram_id = :aid");
 $cntStmt->execute([':oid' => $ownerId, ':aid' => $authorId]);
 if ((int)$cntStmt->fetchColumn() >= 3) {
@@ -64,7 +67,7 @@ $ins = $pdo->prepare("
 $ins->execute([
     ':oid' => $ownerId,
     ':aid' => $authorId,
-    ':aname' => $authorName,
+    ':aname' => mb_substr($authorName, 0, 128),
     ':anon' => $isAnonymous,
     ':otype' => $type,
     ':px' => $posX,
@@ -72,6 +75,8 @@ $ins->execute([
     ':msg' => $message,
     ':now' => date('Y-m-d H:i:s'),
 ]);
+
+TreeService::invalidate($ownerId);
 
 if ($ownerId !== $authorId) {
     $label = $isAnonymous ? 'Sirli do‘st 🎭' : $authorName;

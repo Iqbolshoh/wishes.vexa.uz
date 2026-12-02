@@ -7,7 +7,6 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
-// Ensure database schema is initialized
 Database::pdo();
 
 $appUrl = rtrim(Env::get('APP_URL'), '/');
@@ -16,7 +15,7 @@ $secret = Env::get('WEBHOOK_SECRET');
 $wh = Telegram::call('setWebhook', [
     'url' => $appUrl . '/webhook.php',
     'secret_token' => $secret,
-    'allowed_updates' => ['message', 'callback_query', 'my_chat_member'],
+    'allowed_updates' => ['message', 'callback_query', 'inline_query', 'my_chat_member'],
     'drop_pending_updates' => false,
 ]);
 echo "setWebhook: " . json_encode($wh, JSON_UNESCAPED_UNICODE) . PHP_EOL;

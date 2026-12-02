@@ -103,8 +103,10 @@ Admin komandalari ham bo‘lmaydi — `.env` dagi `ADMIN_IDS` ga kiruvchi admin 
 
 Loyiha serverdagi `*.vexa.uz` (`/var/www/startups/tilakcha`) infratuzilmasiga mos va yengil holda quriladi:
 
-- **Backend & Bot Webhook:** PHP 8.5 + SQLite (`WAL` rejimi) — `php-fpm-students` va Nginx bilan maksimal tez va barqaror ishlaydi.
-- **Rassilka Worker:** PHP CLI background worker (`systemd` servisi) — ko‘p sonli foydalanuvchilarga timeoutsiz reklama tarqatish uchun.
+- **Backend & Bot Webhook:** PHP 8.5 + **MySQL 8.4 (InnoDB)** + **Redis Cache** — yuqori yuklama (ko‘p foydalanuvchi bir vaqtda kirganda) qotmasdan ishlash uchun.
+- **Keshlash (Redis ACL `tilakcha:*`):** Archalar (`tree:{id}`), Top-20 reyting (`leaderboard`), homiy kanallar, obuna tasdig‘i (`sub_ok:{id}`), aktiv banner, admin statistikasi va rate-limiting Redisda saqlanadi.
+- **Telegram Native Imkoniyatlar:** `WebApp.BackButton`, `HapticFeedback`, `showConfirm`, `switchInlineQuery` (inline kartochka bilan ulashish) va `shareToStory` (dinamik PNG Story kartochka).
+- **Rassilka Worker:** PHP CLI background worker (`bin/broadcast_worker.php`) — ko‘p sonli foydalanuvchilarga timeoutsiz reklama tarqatish uchun.
 - **Frontend (Telegram Mini App):** Sof HTML5 + CSS3 + Vanilla JS + HTML5 Canvas (ortiqcha og‘ir kutubxonalarsiz, tezkor ochiladi).
 - **Web Server va SSL:** Nginx + Let's Encrypt HTTPS (`https://tilakcha.vexa.uz`).
 
@@ -116,7 +118,7 @@ Loyiha serverdagi `*.vexa.uz` (`/var/www/startups/tilakcha`) infratuzilmasiga mo
 
 ---
 
-## 7. Ma’lumotlar Bazasi Sxemasi (SQLite)
+## 7. Ma’lumotlar Bazasi Sxemasi (MySQL 8.4 InnoDB)
 
 - `users` — foydalanuvchilar (`id`, `telegram_id`, `username`, `first_name`, `referred_by`, `best_score`, `plays_count`, `last_prediction_at`, `is_blocked`, `created_at`)
 - `ornaments` — archaga osilgan o‘yinchoqlar va tilaklar (`id`, `owner_user_id`, `author_user_id`, `author_name`, `is_anonymous`, `ornament_type`, `pos_x`, `pos_y`, `message`, `created_at`)

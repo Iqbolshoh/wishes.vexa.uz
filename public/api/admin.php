@@ -18,16 +18,20 @@ if ($action === '' && str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'application/
 $input = $jsonBody ?? $_POST;
 
 if ($action === 'stats') {
-    $today = date('Y-m-d');
-    $yesterday = date('Y-m-d', strtotime('-1 day'));
+    $stats = Cache::remember('admin_stats', 30, function () use ($pdo) {
+        $today = date('Y-m-d');
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
 
-    $totalUsers = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
-    $todayUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE substr(created_at, 1, 10) = '{$today}'")->fetchColumn();
-    $yesterdayUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE substr(created_at, 1, 10) = '{$yesterday}'")->fetchColumn();
-    $reachableUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE can_message = 1 AND is_blocked = 0")->fetchColumn();
-    $blockedUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE is_blocked = 1")->fetchColumn();
-    $totalOrnaments = (int)$pdo->query("SELECT COUNT(*) FROM ornaments")->fetchColumn();
-    $totalGames = (int)$pdo->query("SELECT COUNT(*) FROM game_scores")->fetchColumn();
+        return [
+            'total_users' => (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn(),
+            'today_users' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= '{$today} 00:00:00'")->fetchColumn(),
+            'yesterday_users' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= '{$yesterday} 00:00:00' AND created_at < '{$today} 00:00:00'")->fetchColumn(),
+            'reachable_users' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE can_message = 1 AND is_blocked = 0")->fetchColumn(),
+            'blocked_users' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE is_blocked = 1")->fetchColumn(),
+            'total_ornaments' => (int)$pdo->query("SELECT COUNT(*) FROM ornaments")->fetchColumn(),
+            'total_games' => (int)$pdo->query("SELECT COUNT(*) FROM game_scores")->fetchColumn(),
+        ];
+    });
 
     $channels = $pdo->query("SELECT * FROM sponsor_channels ORDER BY id DESC")->fetchAll();
     $banners = $pdo->query("SELECT * FROM banners ORDER BY id DESC")->fetchAll();
@@ -35,15 +39,7 @@ if ($action === 'stats') {
 
     jsonResponse([
         'ok' => true,
-        'stats' => [
-            'total_users' => $totalUsers,
-            'today_users' => $todayUsers,
-            'yesterday_users' => $yesterdayUsers,
-            'reachable_users' => $reachableUsers,
-            'blocked_users' => $blockedUsers,
-            'total_ornaments' => $totalOrnaments,
-            'total_games' => $totalGames,
-        ],
+        'stats' => $stats,
         'channels' => $channels,
         'banners' => $banners,
         'broadcasts' => $broadcasts,
@@ -94,7 +90,7 @@ switch ($action) {
         $stmt = $pdo->prepare("
             INSERT INTO sponsor_channels (chat_id, title, invite_url, is_active, created_at)
             VALUES (:cid, :title, :url, 1, :now)
-            ON CONFLICT(chat_id) DO UPDATE SET title = excluded.title, invite_url = excluded.invite_url, is_active = 1
+            ON DUPLICATE KEY UPDATE title = VALUES(title), invite_url = VALUES(invite_url), is_active = 1
         ");
         $stmt->execute([
             ':cid' => $chatId,
@@ -102,17 +98,20 @@ switch ($action) {
             ':url' => $inviteUrl,
             ':now' => date('Y-m-d H:i:s'),
         ]);
+        Cache::del('sponsor_channels');
         jsonResponse(['ok' => true]);
 
     case 'toggle_channel':
         $id = (int)($input['id'] ?? 0);
-        $pdo->prepare("UPDATE sponsor_channels SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = :id")
+        $pdo->prepare("UPDATE sponsor_channels SET is_active = IF(is_active = 1, 0, 1) WHERE id = :id")
             ->execute([':id' => $id]);
+        Cache::del('sponsor_channels');
         jsonResponse(['ok' => true]);
 
     case 'delete_channel':
         $id = (int)($input['id'] ?? 0);
         $pdo->prepare("DELETE FROM sponsor_channels WHERE id = :id")->execute([':id' => $id]);
+        Cache::del('sponsor_channels');
         jsonResponse(['ok' => true]);
 
     case 'save_banner':
@@ -126,7 +125,7 @@ switch ($action) {
         $upload = handleUpload('image', ['jpg', 'jpeg', 'png', 'webp', 'gif']);
         $imageUrl = $upload['url'] ?? (trim((string)($input['image_url'] ?? '')) ?: null);
 
-        $pdo->prepare("UPDATE banners SET is_active = 0")->execute();
+        $pdo->exec("UPDATE banners SET is_active = 0");
         $pdo->prepare("
             INSERT INTO banners (title, subtitle, image_url, target_url, button_text, is_active, created_at)
             VALUES (:t, :s, :img, :url, :btn, 1, :now)
@@ -138,17 +137,20 @@ switch ($action) {
             ':btn' => $buttonText ?: 'Ochish',
             ':now' => date('Y-m-d H:i:s'),
         ]);
+        Cache::del('active_banner');
         jsonResponse(['ok' => true]);
 
     case 'toggle_banner':
         $id = (int)($input['id'] ?? 0);
-        $pdo->prepare("UPDATE banners SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = :id")
+        $pdo->prepare("UPDATE banners SET is_active = IF(is_active = 1, 0, 1) WHERE id = :id")
             ->execute([':id' => $id]);
+        Cache::del('active_banner');
         jsonResponse(['ok' => true]);
 
     case 'delete_banner':
         $id = (int)($input['id'] ?? 0);
         $pdo->prepare("DELETE FROM banners WHERE id = :id")->execute([':id' => $id]);
+        Cache::del('active_banner');
         jsonResponse(['ok' => true]);
 
     case 'create_broadcast':
