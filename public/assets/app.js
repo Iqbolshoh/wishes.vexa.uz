@@ -115,7 +115,7 @@
         const headers = new Headers(options.headers || {});
         headers.set('X-Telegram-Init-Data', state.initData);
         const res = await fetch(url, { ...options, headers });
-        const data = await res.json().catch(() => ({ ok: false, error: 'Server javobi noto‘g‘ri' }));
+        const data = await res.json().catch(() => ({ ok: false, error: 'Server javobi notöğri' }));
         if (!res.ok || data.ok === false) {
             throw new Error(cleanText(data.error) || 'Xatolik yuz berdi');
         }
@@ -278,7 +278,7 @@
     /* ------------------------------------------------------------------
        Sharing
        ------------------------------------------------------------------ */
-    const SHARE_TEXT = 'Mening Yangi yil archamga o‘yinchoq osib, 2027-yil uchun tilagingizni yozib qoldiring!';
+    const SHARE_TEXT = 'Mening Yangi yil arçamga öyinçoq osib, 2027-yil uçun tilagingizni yozib qoldiring!';
 
     function shareLink(url, text) {
         haptic('medium');
@@ -327,7 +327,7 @@
     }
 
     function shareGreeting() {
-        shareCard('greet', state.me?.telegram_id, 'Yangi yilingiz bilan! Mening archamga o‘yinchoq osib, 2027-yil uchun tilagingizni yozib qoldiring!');
+        shareCard('greet', state.me?.telegram_id, 'Yangi yilingiz bilan! Mening arçamga öyinçoq osib, 2027-yil uçun tilagingizni yozib qoldiring!');
     }
 
     function openExternal(url) {
@@ -511,23 +511,23 @@
             const floor = LEVEL_FLOORS[lvl] || 0;
             const pct = clamp(((count - floor) / (tree.level.next_at - floor)) * 100, 3, 100);
             fill.style.width = `${pct}%`;
-            caption.textContent = `${lvl + 1}-darajagacha yana ${tree.level.next_at - count} ta o‘yinchoq`;
+            caption.textContent = `${lvl + 1}-darajagaça yana ${tree.level.next_at - count} ta öyinçoq`;
         } else {
             fill.style.width = '100%';
-            caption.textContent = 'Eng yuqori daraja — afsonaviy archa!';
+            caption.textContent = 'Eng yuqori daraja — afsonaviy arça!';
         }
     }
 
     function renderTree(tree, opts = {}) {
         state.tree = tree;
         const isSelf = tree.owner.is_self;
-        const ownerName = cleanText(tree.owner.first_name) || 'Do‘st';
-        $('tree-title').textContent = isSelf ? 'Mening archam' : `${ownerName}ning archasi`;
-        $('tree-count-label').textContent = `${fmt(tree.total_ornaments)} ta o‘yinchoq`;
+        const ownerName = cleanText(tree.owner.first_name) || 'Döst';
+        $('tree-title').textContent = isSelf ? 'Mening arçam' : `${ownerName}ning arçasi`;
+        $('tree-count-label').textContent = `${fmt(tree.total_ornaments)} ta öyinçoq`;
         $('wishes-count-pill').textContent = fmt(tree.total_ornaments);
         $('my-tree-btn').classList.toggle('hidden', isSelf);
         $('share-story-btn').classList.toggle('hidden', !isSelf || typeof tg?.shareToStory !== 'function');
-        $('hang-label').textContent = isSelf ? 'Bezak va tilak qo‘shish' : 'O‘yinchoq osib, tilak yozish';
+        $('hang-label').textContent = isSelf ? 'Bezak va tilak qöşiş' : 'Öyinçoq osib, tilak yoziş';
         renderLevel(tree);
         syncBackButton();
 
@@ -560,7 +560,7 @@
             list.innerHTML = `
                 <div class="empty-state">
                     <div class="hero-icon-badge">${ICONS.gift}</div>
-                    <p>${isSelf ? 'Hozircha tilaklar yo‘q. Havolani do‘stlaringizga yuboring!' : 'Birinchi bo‘lib o‘yinchoq osib, tilak yozib keting!'}</p>
+                    <p>${isSelf ? 'Hozirça tilaklar yöq. Havolani döstlaringizga yuboring!' : 'Birinçi bölib öyinçoq osib, tilak yozib keting!'}</p>
                 </div>`;
             return;
         }
@@ -595,13 +595,13 @@
         $('wm-message').textContent = o.message;
         const btn = $('wm-share-btn');
         if (state.tree?.owner.is_self) {
-            btn.innerHTML = `${ICONS.share} Archamni do‘stlarga yuborish`;
+            btn.innerHTML = `${ICONS.share} Arçamni döstlarga yuboriş`;
             btn.onclick = () => {
                 closeModal('wish-modal');
                 shareTreeSmart(state.me.telegram_id, state.me.my_share_url, SHARE_TEXT);
             };
         } else {
-            btn.innerHTML = `${ICONS.tree} O‘z archamga o‘tish`;
+            btn.innerHTML = `${ICONS.tree} Öz arçamga ötiş`;
             btn.onclick = () => {
                 closeModal('wish-modal');
                 switchToMyTree();
@@ -616,7 +616,7 @@
     }
 
     function updateSubmitLabel() {
-        $('submit-ornament-label').textContent = state.placeMode === 'manual' ? 'Joyini tanlash' : 'Archaga osish';
+        $('submit-ornament-label').textContent = state.placeMode === 'manual' ? 'Joyini tanlaş' : 'Arçaga osiş';
     }
 
     function openAddOrnamentModal() {
@@ -681,7 +681,7 @@
             renderTree(res.tree, { freshId: fresh?.id });
             if (fresh) floatLabel(fresh.pos_x, fresh.pos_y, '+1 tilak');
             haptic('success');
-            showToast('O‘yinchoq va tilak osildi!', 'success');
+            showToast('Öyinçoq va tilak osildi!', 'success');
             $('tree-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (err) {
             haptic('error');
@@ -748,7 +748,7 @@
             const { px, py } = pointToPercent(e);
             if (!insideTree(px, py)) {
                 haptic('warning');
-                showToast('Archaning yashil qismiga bosing');
+                showToast('Arçaning yaşil qismiga bosing');
                 return;
             }
             const form = state.placing;
@@ -1171,23 +1171,23 @@
                 <div class="hero-icon-badge ${res.is_new_record ? '' : 'success'}">${res.is_new_record ? ICONS.crown : ICONS.award}</div>
                 <h3>${res.is_new_record ? 'Yangi rekord!' : 'Ajoyib natija!'}</h3>
                 <div class="result-score">${fmt(finalScore)}</div>
-                <p class="muted small">Eng yaxshi natijangiz: <b class="gold-text">${fmt(res.best_score)}</b> ball</p>
+                <p class="muted small">Eng yaxşi natijangiz: <b class="gold-text">${fmt(res.best_score)}</b> ball</p>
                 <div class="stack-list">
-                    <button id="replay-game-btn" class="btn btn-primary" type="button">${ICONS.refresh} Qayta o‘ynash</button>
-                    <button id="share-score-btn" class="btn btn-gold" type="button">${ICONS.share} Do‘stlarni chaqirish</button>
+                    <button id="replay-game-btn" class="btn btn-primary" type="button">${ICONS.refresh} Qayta öynaş</button>
+                    <button id="share-score-btn" class="btn btn-gold" type="button">${ICONS.share} Döstlarni çaqiriş</button>
                 </div>
             `;
             $('replay-game-btn').onclick = startMiniGame;
             $('share-score-btn').onclick = () => {
-                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovg‘a tutish" o‘yinida ${finalScore} ball to‘pladim! Mendan o‘zib keta olasizmi? Archamga tilagingizni ham yozib qoldiring!`);
+                shareTreeSmart(state.me.telegram_id, state.me.my_share_url, `Men "Sovğa tutiş" öyinida ${finalScore} ball töpladim! Mendan özib keta olasizmi? Arçamga tilagingizni ham yozib qoldiring!`);
             };
         } catch (err) {
             showToast(err.message, 'error');
             overlay.innerHTML = `
                 <div class="hero-icon-badge">${ICONS.alert}</div>
                 <div class="result-score">${fmt(finalScore)}</div>
-                <p class="muted small">Natijani saqlab bo‘lmadi</p>
-                <div class="stack-list"><button id="replay-game-btn" class="btn btn-primary" type="button">${ICONS.refresh} Qayta o‘ynash</button></div>
+                <p class="muted small">Natijani saqlab bölmadi</p>
+                <div class="stack-list"><button id="replay-game-btn" class="btn btn-primary" type="button">${ICONS.refresh} Qayta öynaş</button></div>
             `;
             $('replay-game-btn').onclick = startMiniGame;
         }
@@ -1221,10 +1221,10 @@
         $('prediction-text').textContent = cleanText(pred.text);
         const word = $('prediction-word');
         word.innerHTML = `${ICONS.sparkles}<span></span>`;
-        word.querySelector('span').textContent = `2027 so‘zingiz: ${cleanText(pred.word)}`;
+        word.querySelector('span').textContent = `2027 sözingiz: ${cleanText(pred.word)}`;
         word.classList.remove('hidden');
         const btn = $('open-prediction-btn');
-        btn.innerHTML = `${ICONS.checkCircle} Ertaga yangi bashorat`;
+        btn.innerHTML = `${ICONS.checkCircle} Ertaga yangi başorat`;
         btn.disabled = true;
         btn.className = 'btn btn-ghost';
     }
@@ -1267,7 +1267,7 @@
         const isPlayers = state.rankMode === 'players';
         const rows = (isPlayers ? state.leaderboard.top_players : state.leaderboard.top_trees) || [];
         if (!rows.length) {
-            list.innerHTML = `<div class="empty-state"><div class="hero-icon-badge">${ICONS.trophy}</div><p>Hozircha natijalar yo‘q — birinchi bo‘ling!</p></div>`;
+            list.innerHTML = `<div class="empty-state"><div class="hero-icon-badge">${ICONS.trophy}</div><p>Hozirça natijalar yöq — birinçi böling!</p></div>`;
             return;
         }
         list.innerHTML = rows.map((r, i) => {
@@ -1316,9 +1316,9 @@
             const res = await apiFetch('/api/admin.php?action=stats');
             const s = res.stats;
             $('admin-stats-grid').innerHTML = [
-                statTile('users', 'Jami foydalanuvchi', fmt(s.total_users)),
-                statTile('userPlus', 'Bugun qo‘shildi', `+${fmt(s.today_users)}`, 'green'),
-                statTile('calendar', 'Kecha qo‘shildi', `+${fmt(s.yesterday_users)}`, 'blue'),
+                statTile('users', 'Jami foydalanuvçi', fmt(s.total_users)),
+                statTile('userPlus', 'Bugun qöşildi', `+${fmt(s.today_users)}`, 'green'),
+                statTile('calendar', 'Keça qöşildi', `+${fmt(s.yesterday_users)}`, 'blue'),
                 statTile('send', 'Xabar oladi', fmt(s.reachable_users), 'green'),
                 statTile('ban', 'Bloklagan', fmt(s.blocked_users), 'red'),
                 statTile('heart', 'Jami tilaklar', fmt(s.total_ornaments)),
@@ -1339,13 +1339,13 @@
                         <div class="admin-item-meta">${escapeHtml(cleanText(b.message_text || '').slice(0, 90) || 'Media xabar')}</div>
                         <div class="admin-item-meta mt-4">Yuborildi ${fmt(b.sent_count)}/${fmt(total)} · blok ${fmt(b.blocked_count)} · xato ${fmt(b.failed_count)}</div>
                         <div class="bc-progress"><i style="width:${pct.toFixed(1)}%"></i></div>
-                        ${active ? `<div class="admin-item-actions"><button class="chip-btn danger" type="button" data-cancel-bc="${b.id}">${ICONS.stop} To‘xtatish</button></div>` : ''}
+                        ${active ? `<div class="admin-item-actions"><button class="chip-btn danger" type="button" data-cancel-bc="${b.id}">${ICONS.stop} Töxtatiş</button></div>` : ''}
                     </div>`;
             }).join('') || '<p class="muted small">Hali rassilka qilinmagan</p>';
             bh.querySelectorAll('[data-cancel-bc]').forEach((btn) => {
                 btn.onclick = async () => {
-                    if (await confirmAsk('Rassilkani to‘xtatasizmi?')) {
-                        adminAction({ action: 'cancel_broadcast', id: Number(btn.dataset.cancelBc) }, 'Rassilka to‘xtatildi');
+                    if (await confirmAsk('Rassilkani töxtatasizmi?')) {
+                        adminAction({ action: 'cancel_broadcast', id: Number(btn.dataset.cancelBc) }, 'Rassilka töxtatildi');
                     }
                 };
             });
@@ -1358,7 +1358,7 @@
 
             const activeChip = (on) => (on
                 ? `<span class="status-chip green">${ICONS.dotGreen} Faol</span>`
-                : `<span class="status-chip">${ICONS.dotGray} O‘chiq</span>`);
+                : `<span class="status-chip">${ICONS.dotGray} Öçiq</span>`);
 
             const cl = $('admin-channels-list');
             cl.innerHTML = res.channels.map((c) => {
@@ -1368,18 +1368,18 @@
                         <div class="admin-item-top"><span class="admin-item-title">${escapeHtml(c.title)}</span>${activeChip(on)}</div>
                         <div class="admin-item-meta">${escapeHtml(c.chat_id)}</div>
                         <div class="admin-item-actions">
-                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-ch="${c.id}">${ICONS.power} ${on ? 'O‘chirish' : 'Yoqish'}</button>
-                            <button class="chip-btn danger" type="button" data-del-ch="${c.id}">${ICONS.trash} O‘chirib tashlash</button>
+                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-ch="${c.id}">${ICONS.power} ${on ? 'Öçiriş' : 'Yoqish'}</button>
+                            <button class="chip-btn danger" type="button" data-del-ch="${c.id}">${ICONS.trash} Öçirib taşlaş</button>
                         </div>
                     </div>`;
-            }).join('') || '<p class="muted small">Majburiy obuna kanallari yo‘q</p>';
+            }).join('') || '<p class="muted small">Majburiy obuna kanallari yöq</p>';
             cl.querySelectorAll('[data-toggle-ch]').forEach((btn) => {
                 btn.onclick = () => adminAction({ action: 'toggle_channel', id: Number(btn.dataset.toggleCh) });
             });
             cl.querySelectorAll('[data-del-ch]').forEach((btn) => {
                 btn.onclick = async () => {
-                    if (await confirmAsk('Kanal ro‘yxatdan o‘chirilsinmi?')) {
-                        adminAction({ action: 'delete_channel', id: Number(btn.dataset.delCh) }, 'Kanal o‘chirildi');
+                    if (await confirmAsk('Kanal röyxatdan öçirilsinmi?')) {
+                        adminAction({ action: 'delete_channel', id: Number(btn.dataset.delCh) }, 'Kanal öçirildi');
                     }
                 };
             });
@@ -1390,20 +1390,20 @@
                 return `
                     <div class="admin-item">
                         <div class="admin-item-top"><span class="admin-item-title">${escapeHtml(b.title)}</span>${activeChip(on)}</div>
-                        <div class="admin-item-meta">Bosishlar: <b>${fmt(b.clicks)}</b></div>
+                        <div class="admin-item-meta">Bosişlar: <b>${fmt(b.clicks)}</b></div>
                         <div class="admin-item-actions">
-                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-bn="${b.id}">${ICONS.power} ${on ? 'O‘chirish' : 'Yoqish'}</button>
-                            <button class="chip-btn danger" type="button" data-del-bn="${b.id}">${ICONS.trash} O‘chirib tashlash</button>
+                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-bn="${b.id}">${ICONS.power} ${on ? 'Öçiriş' : 'Yoqish'}</button>
+                            <button class="chip-btn danger" type="button" data-del-bn="${b.id}">${ICONS.trash} Öçirib taşlaş</button>
                         </div>
                     </div>`;
-            }).join('') || '<p class="muted small">Bannerlar yo‘q</p>';
+            }).join('') || '<p class="muted small">Bannerlar yöq</p>';
             bl.querySelectorAll('[data-toggle-bn]').forEach((btn) => {
                 btn.onclick = () => adminAction({ action: 'toggle_banner', id: Number(btn.dataset.toggleBn) });
             });
             bl.querySelectorAll('[data-del-bn]').forEach((btn) => {
                 btn.onclick = async () => {
-                    if (await confirmAsk('Banner o‘chirilsinmi?')) {
-                        adminAction({ action: 'delete_banner', id: Number(btn.dataset.delBn) }, 'Banner o‘chirildi');
+                    if (await confirmAsk('Banner öçirilsinmi?')) {
+                        adminAction({ action: 'delete_banner', id: Number(btn.dataset.delBn) }, 'Banner öçirildi');
                     }
                 };
             });
@@ -1449,7 +1449,7 @@
             if (res.test_sent) {
                 showToast('Test xabar sizga yuborildi', 'success');
             } else {
-                showToast('Rassilka ishga tushdi', 'success');
+                showToast('Rassilka işga tuşdi', 'success');
                 $('bc-text').value = '';
                 $('bc-media').value = '';
                 resetFileDrops($('broadcast-form'));
@@ -1510,7 +1510,7 @@
                 renderSubscriptionGate(data.missing_channels || []);
                 if (forceCheckSub) {
                     haptic('warning');
-                    showToast('Hali barcha kanallarga obuna bo‘lmadingiz', 'error');
+                    showToast('Hali barça kanallarga obuna bölmadingiz', 'error');
                 }
                 return;
             }
@@ -1538,7 +1538,7 @@
             $('loading-view').innerHTML = `
                 <div class="hero-icon-badge">${ICONS.alert}</div>
                 <p>${escapeHtml(err.message)}</p>
-                <button class="btn btn-primary mt-16" type="button" onclick="location.reload()">${ICONS.refresh} Qayta urinish</button>`;
+                <button class="btn btn-primary mt-16" type="button" onclick="location.reload()">${ICONS.refresh} Qayta uriniş</button>`;
         } finally {
             checkBtn.disabled = false;
         }
@@ -1595,7 +1595,7 @@
         haptic('medium');
         tg.shareToStory(state.me.story_image_url, {
             text: SHARE_TEXT,
-            widget_link: { url: state.me.my_share_url, name: 'Archamga kirish' },
+            widget_link: { url: state.me.my_share_url, name: 'Arçamga kiriş' },
         });
     };
 
@@ -1622,7 +1622,7 @@
     $('admin-refresh-btn').onclick = loadAdminStats;
     $('bc-test-btn').onclick = () => sendBroadcast('test');
     $('bc-send-btn').onclick = async () => {
-        if (await confirmAsk('Rostdan ham barcha foydalanuvchilarga yuborasizmi?')) sendBroadcast('send');
+        if (await confirmAsk('Rostdan ham barça foydalanuvçilarga yuborasizmi?')) sendBroadcast('send');
     };
 
     $('channel-form').onsubmit = async (e) => {
@@ -1635,7 +1635,7 @@
                 invite_url: $('ch-url').value.trim(),
             });
             e.target.reset();
-            showToast('Kanal qo‘shildi', 'success');
+            showToast('Kanal qöşildi', 'success');
             loadAdminStats();
         } catch (err) {
             showToast(err.message, 'error');

@@ -13,7 +13,7 @@ $ownerId = !empty($_GET['owner_id']) && ctype_digit((string)$_GET['owner_id'])
 
 $tree = TreeService::getTreePayload($pdo, $ownerId, $tid);
 if ($tree === null) {
-    jsonResponse(['ok' => false, 'error' => 'Archa topilmadi'], 404);
+    jsonResponse(['ok' => false, 'error' => 'Arça topilmadi'], 404);
 }
 
 jsonResponse([

@@ -87,7 +87,7 @@ imagettftext($im, $size, 0, $x, 262, $gold, $fontBold, $title);
 
 // Wish counter inside the pre-drawn pill (centre y ≈ 1014).
 $parts = [
-    ['Archada ', $white],
+    ['Arçada ', $white],
     [number_format($count, 0, '.', ' ') . ' ta tilak', $gold],
     [' bor', $white],
 ];

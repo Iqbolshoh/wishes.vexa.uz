@@ -5,31 +5,31 @@ final class TreeService
 {
     public const ORNAMENTS = [
         'star'      => ['emoji' => '⭐', 'label' => 'Oltin yulduz'],
-        'ball_red'  => ['emoji' => '🔴', 'label' => 'Qizil shar'],
-        'ball_gold' => ['emoji' => '🟡', 'label' => 'Oltin shar'],
-        'ball_blue' => ['emoji' => '🔵', 'label' => 'Moviy shar'],
-        'bell'      => ['emoji' => '🔔', 'label' => 'Qo‘ng‘iroqcha'],
-        'gift'      => ['emoji' => '🎁', 'label' => 'Sovg‘a'],
+        'ball_red'  => ['emoji' => '🔴', 'label' => 'Qizil şar'],
+        'ball_gold' => ['emoji' => '🟡', 'label' => 'Oltin şar'],
+        'ball_blue' => ['emoji' => '🔵', 'label' => 'Moviy şar'],
+        'bell'      => ['emoji' => '🔔', 'label' => 'Qönğiroqça'],
+        'gift'      => ['emoji' => '🎁', 'label' => 'Sovğa'],
         'santa'     => ['emoji' => '🎅', 'label' => 'Qorbobo'],
         'snowman'   => ['emoji' => '⛄', 'label' => 'Qorboboy'],
-        'candy'     => ['emoji' => '🍭', 'label' => 'Shirinlik'],
+        'candy'     => ['emoji' => '🍭', 'label' => 'Şirinlik'],
         'mandarin'  => ['emoji' => '🍊', 'label' => 'Mandarin'],
-        'snowflake' => ['emoji' => '❄️', 'label' => 'Qor parchasi'],
+        'snowflake' => ['emoji' => '❄️', 'label' => 'Qor parçasi'],
         'angel'     => ['emoji' => '🎀', 'label' => 'Bayram tasmasi'],
     ];
 
     public static function levelInfo(int $count): array
     {
         if ($count >= 30) {
-            return ['level' => 4, 'title' => 'Afsonaviy Qirollik Archasi', 'next_at' => null];
+            return ['level' => 4, 'title' => 'Afsonaviy Qirollik Arçasi', 'next_at' => null];
         }
         if ($count >= 15) {
-            return ['level' => 3, 'title' => 'Yorqin Bayram Archasi', 'next_at' => 30];
+            return ['level' => 3, 'title' => 'Yorqin Bayram Arçasi', 'next_at' => 30];
         }
         if ($count >= 5) {
-            return ['level' => 2, 'title' => 'Bezatilgan Archa', 'next_at' => 15];
+            return ['level' => 2, 'title' => 'Bezatilgan Arça', 'next_at' => 15];
         }
-        return ['level' => 1, 'title' => 'Yangi Archa', 'next_at' => 5];
+        return ['level' => 1, 'title' => 'Yangi Arça', 'next_at' => 5];
     }
 
     public static function emojiFor(string $type): string
@@ -72,7 +72,7 @@ final class TreeService
                 $items[] = [
                     'id' => (int)$r['id'],
                     'author_telegram_id' => (int)$r['author_telegram_id'],
-                    'author_name' => $isAnon ? 'Sirli do‘st' : $r['author_name'],
+                    'author_name' => $isAnon ? 'Sirli döst' : $r['author_name'],
                     'is_anonymous' => $isAnon,
                     'ornament_type' => $r['ornament_type'],
                     'emoji' => self::emojiFor($r['ornament_type']),

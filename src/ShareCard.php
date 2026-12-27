@@ -54,34 +54,34 @@ final class ShareCard
     {
         $bot = Env::get('BOT_USERNAME', 'TilakchaBot');
         $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $senderName = trim($sender['name']) !== '' ? trim($sender['name']) : 'Do‘stingiz';
+        $senderName = trim($sender['name']) !== '' ? trim($sender['name']) : 'Döstingiz';
 
         if ($kind === 'greet') {
             $img = self::greetingUrl($sender['id'], $senderName);
             $caption = "🎄 <b>{$e($senderName)}</b> sizni Yangi yil bilan tabriklaydi!\n\n"
-                . "✨ 2027-yil sizga baxt, sog‘lik va omad olib kelsin!\n"
-                . "🎁 Javob tilagingizni uning archasiga o‘yinchoq osib yozing 👇";
+                . "✨ 2027-yil sizga baxt, soğlik va omad olib kelsin!\n"
+                . "🎁 Javob tilagingizni uning arçasiga öyinçoq osib yozing 👇";
             $keyboard = [
-                [['text' => '🎁 Javob tilak yozish', 'url' => "https://t.me/{$bot}?start=tree_{$sender['id']}"]],
-                [['text' => '🎄 O‘z archamni ochish', 'url' => "https://t.me/{$bot}"]],
+                [['text' => '🎁 Javob tilak yoziş', 'url' => "https://t.me/{$bot}?start=tree_{$sender['id']}"]],
+                [['text' => '🎄 Öz arçamni oçiş', 'url' => "https://t.me/{$bot}"]],
             ];
-            $title = 'Yangi yil tabrigi yuborish';
-            $desc = "{$senderName} nomidan tabrik kartochkasi";
+            $title = 'Yangi yil tabrigi yuboriş';
+            $desc = "{$senderName} nomidan tabrik kartoçkasi";
             $id = "greet_{$sender['id']}";
         } else {
             $owner ??= ['id' => $sender['id'], 'name' => $senderName, 'count' => 0];
             $ownerName = trim($owner['name']) !== '' ? trim($owner['name']) : $senderName;
             $count = (int)$owner['count'];
             $img = self::imageUrl($owner['id'], $count);
-            $countLine = $count > 0 ? "Archada allaqachon <b>{$count} ta</b> tilak bor." : 'Birinchi tilakni siz yozing!';
-            $caption = "🎄 <b>{$e($ownerName)}</b> sizni Yangi yil archasiga taklif qilmoqda!\n\n"
+            $countLine = $count > 0 ? "Arçada allaqaçon <b>{$count} ta</b> tilak bor." : 'Birinçi tilakni siz yozing!';
+            $caption = "🎄 <b>{$e($ownerName)}</b> sizni Yangi yil arçasiga taklif qilmoqda!\n\n"
                 . "✨ {$countLine}\n"
-                . "🎁 O‘yinchoq osib, 2027-yil uchun tilagingizni yozib keting 👇";
+                . "🎁 Öyinçoq osib, 2027-yil uçun tilagingizni yozib keting 👇";
             $keyboard = [
-                [['text' => '🎁 O‘yinchoq osish va tilak yozish', 'url' => "https://t.me/{$bot}?start=tree_{$owner['id']}"]],
+                [['text' => '🎁 Öyinçoq osiş va tilak yoziş', 'url' => "https://t.me/{$bot}?start=tree_{$owner['id']}"]],
             ];
-            $title = "{$ownerName}ning archasiga taklif";
-            $desc = 'Archaga o‘yinchoq va tilak osishga chaqirish';
+            $title = "{$ownerName}ning arçasiga taklif";
+            $desc = 'Arçaga öyinçoq va tilak osişga çaqiriş';
             $id = "tree_{$owner['id']}_{$count}";
         }
 
@@ -105,7 +105,7 @@ final class ShareCard
     {
         $clean = trim((string)preg_replace('/[^\p{Latin}\p{Cyrillic}\p{Greek}\p{M}\p{N}\s\'‘’.\-]/u', '', $name));
         if ($clean === '') {
-            return 'Do‘stingiz';
+            return 'Döstingiz';
         }
         if (mb_strlen($clean) > 22) {
             $clean = rtrim(mb_substr($clean, 0, 21)) . '…';
@@ -185,8 +185,8 @@ final class ShareCard
 
         // Wish counter inside the pill (x 84..524, centre y 450).
         $parts = $count > 0
-            ? [['Archada ', $white], [number_format($count, 0, '.', ' ') . ' ta tilak', $gold], [' bor', $white]]
-            : [['Birinchi tilakni ', $white], ['siz', $gold], [' yozing!', $white]];
+            ? [['Arçada ', $white], [number_format($count, 0, '.', ' ') . ' ta tilak', $gold], [' bor', $white]]
+            : [['Birinçi tilakni ', $white], ['siz', $gold], [' yozing!', $white]];
         $pill = 26.0;
         $total = 0;
         foreach ($parts as [$text]) {

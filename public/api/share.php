@@ -30,7 +30,7 @@ if ($kind === 'invite') {
     $ownerId = (int)($body['owner_id'] ?? $tid) ?: $tid;
     $info = ShareCard::owner($ownerId);
     if ($info === null) {
-        jsonResponse(['ok' => false, 'error' => 'Bunday archa mavjud emas'], 404);
+        jsonResponse(['ok' => false, 'error' => 'Bunday arça mavjud emas'], 404);
     }
     $owner = ['id' => $ownerId, 'name' => $info['name'], 'count' => $info['count']];
     // Render now so Telegram finds the image ready when the message is sent.
@@ -48,7 +48,7 @@ $res = Telegram::call('savePreparedInlineMessage', [
 ]);
 
 if (empty($res['ok']) || empty($res['result']['id'])) {
-    jsonResponse(['ok' => false, 'error' => 'Ulashishni tayyorlab bo‘lmadi'], 502);
+    jsonResponse(['ok' => false, 'error' => 'Ulaşişni tayyorlab bölmadi'], 502);
 }
 
 jsonResponse(['ok' => true, 'id' => $res['result']['id']]);

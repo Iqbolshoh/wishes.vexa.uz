@@ -22,7 +22,7 @@ echo "setWebhook: " . json_encode($wh, JSON_UNESCAPED_UNICODE) . PHP_EOL;
 
 $cmds = Telegram::call('setMyCommands', [
     'commands' => [
-        ['command' => 'start', 'description' => '🎄 Archamni ochish'],
+        ['command' => 'start', 'description' => '🎄 Arçamni oçiş'],
     ],
 ]);
 echo "setMyCommands: " . json_encode($cmds, JSON_UNESCAPED_UNICODE) . PHP_EOL;
@@ -30,7 +30,7 @@ echo "setMyCommands: " . json_encode($cmds, JSON_UNESCAPED_UNICODE) . PHP_EOL;
 $menu = Telegram::call('setChatMenuButton', [
     'menu_button' => [
         'type' => 'web_app',
-        'text' => '🎄 Archa',
+        'text' => '🎄 Arça',
         'web_app' => ['url' => $appUrl . '/'],
     ],
 ]);
@@ -38,18 +38,18 @@ echo "setChatMenuButton: " . json_encode($menu, JSON_UNESCAPED_UNICODE) . PHP_EO
 
 // Branding: display name and the texts shown on the bot profile / empty chat.
 $brand = [
-    'setMyName' => ['name' => 'Tilakcha — Yangi yil archasi'],
-    'setMyShortDescription' => ['short_description' => '🎄 Yangi yil archangizni bezating va do‘stlaringizdan 2027-yil uchun tilaklar yig‘ing!'],
+    'setMyName' => ['name' => 'Tilakcha — Yangi yil arçasi'],
+    'setMyShortDescription' => ['short_description' => '🎄 Yangi yil arçangizni bezating va döstlaringizdan 2027-yil uçun tilaklar yiğing!'],
     'setMyDescription' => ['description' => implode("\n", [
-        '🎄 Tilakcha — sizning Yangi yil archangiz!',
+        '🎄 Tilakcha — sizning Yangi yil arçangiz!',
         '',
-        '🎁 O‘z archangizni oching va havolani do‘stlarga yuboring',
-        '✨ Do‘stlaringiz archangizga o‘yinchoq osib, 2027-yil uchun tilak yozadi',
-        '🎮 «Sovg‘a tutish» o‘yinida rekord o‘rnating',
-        '🔮 Har kuni 2027-yil bashoratini oching',
-        '🏆 Reytingda eng chiroyli archalar bilan bellashing',
+        '🎁 Öz arçangizni oçing va havolani döstlarga yuboring',
+        '✨ Döstlaringiz arçangizga öyinçoq osib, 2027-yil uçun tilak yozadi',
+        '🎮 «Sovğa tutiş» öyinida rekord örnating',
+        '🔮 Har kuni 2027-yil başoratini oçing',
+        '🏆 Reytingda eng çiroyli arçalar bilan bellaşing',
         '',
-        '👇 Boshlash uchun «Boshlash» tugmasini bosing',
+        '👇 Boşlaş uçun «Boşlaş» tugmasini bosing',
     ])],
 ];
 foreach ($brand as $method => $params) {

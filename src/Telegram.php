@@ -152,14 +152,14 @@ final class Telegram
         }
 
         $safeName = htmlspecialchars($authorLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $text = "✨ <b>Archangezga yangi o‘yinchoq osildi!</b>\n\n"
+        $text = "✨ <b>Arçangezga yangi öyinçoq osildi!</b>\n\n"
               . "{$ornamentEmoji} Kimdan: <b>{$safeName}</b>\n"
-              . "Tilakni o‘qish uchun archangizni oching 👇";
+              . "Tilakni öqiş uçun arçangizni oçing 👇";
 
         $markup = [
             'inline_keyboard' => [[
                 [
-                    'text' => '🎄 Archamni ochish',
+                    'text' => '🎄 Arçamni oçiş',
                     'web_app' => ['url' => self::webAppUrl($ownerTelegramId)],
                 ],
             ]],

@@ -57,10 +57,10 @@ function handleUpload(string $field, array $allowedExts): ?array
     }
     $f = $_FILES[$field];
     if (($f['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        jsonResponse(['ok' => false, 'error' => 'Fayl yuklashda xato (kod: ' . $f['error'] . ')'], 400);
+        jsonResponse(['ok' => false, 'error' => 'Fayl yuklaşda xato (kod: ' . $f['error'] . ')'], 400);
     }
     if (($f['size'] ?? 0) > 25 * 1024 * 1024) {
-        jsonResponse(['ok' => false, 'error' => 'Fayl hajmi 25 MB dan oshmasligi kerak'], 400);
+        jsonResponse(['ok' => false, 'error' => 'Fayl hajmi 25 MB dan oşmasligi kerak'], 400);
     }
     $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
     if (!in_array($ext, $allowedExts, true)) {
@@ -69,7 +69,7 @@ function handleUpload(string $field, array $allowedExts): ?array
     $fileName = date('Ymd_His') . '_' . bin2hex(random_bytes(5)) . '.' . $ext;
     $dest = APP_ROOT . '/public/uploads/' . $fileName;
     if (!move_uploaded_file($f['tmp_name'], $dest)) {
-        jsonResponse(['ok' => false, 'error' => 'Faylni saqlab bo‘lmadi'], 500);
+        jsonResponse(['ok' => false, 'error' => 'Faylni saqlab bölmadi'], 500);
     }
     $isVideo = in_array($ext, ['mp4', 'mov', 'webm'], true);
     return [
@@ -85,7 +85,7 @@ switch ($action) {
         $title = trim((string)($input['title'] ?? ''));
         $inviteUrl = trim((string)($input['invite_url'] ?? ''));
         if ($chatId === '' || $title === '' || $inviteUrl === '') {
-            jsonResponse(['ok' => false, 'error' => 'Barcha maydonlarni to‘ldiring'], 400);
+            jsonResponse(['ok' => false, 'error' => 'Barça maydonlarni töldiring'], 400);
         }
         $stmt = $pdo->prepare("
             INSERT INTO sponsor_channels (chat_id, title, invite_url, is_active, created_at)
@@ -118,7 +118,7 @@ switch ($action) {
         $title = trim((string)($input['title'] ?? ''));
         $subtitle = trim((string)($input['subtitle'] ?? ''));
         $targetUrl = trim((string)($input['target_url'] ?? ''));
-        $buttonText = trim((string)($input['button_text'] ?? 'Ochish'));
+        $buttonText = trim((string)($input['button_text'] ?? 'Oçiş'));
         if ($title === '' || $targetUrl === '') {
             jsonResponse(['ok' => false, 'error' => 'Sarlavha va havolani kiriting'], 400);
         }
@@ -134,7 +134,7 @@ switch ($action) {
             ':s' => $subtitle,
             ':img' => $imageUrl,
             ':url' => $targetUrl,
-            ':btn' => $buttonText ?: 'Ochish',
+            ':btn' => $buttonText ?: 'Oçiş',
             ':now' => date('Y-m-d H:i:s'),
         ]);
         Cache::del('active_banner');
@@ -182,19 +182,19 @@ switch ($action) {
                 ? Telegram::sendMessage($adminId, $messageText, $markup)
                 : Telegram::sendMedia($adminId, $mediaType, $mediaPath, $messageText, $markup);
             if (empty($res['ok'])) {
-                jsonResponse(['ok' => false, 'error' => 'Test yuborishda xato: ' . ($res['description'] ?? 'Noma‘lum')], 400);
+                jsonResponse(['ok' => false, 'error' => 'Test yuborişda xato: ' . ($res['description'] ?? 'Noma‘lum')], 400);
             }
             jsonResponse(['ok' => true, 'test_sent' => true]);
         }
 
         $runningCount = (int)$pdo->query("SELECT COUNT(*) FROM broadcasts WHERE status IN ('pending', 'running')")->fetchColumn();
         if ($runningCount > 0) {
-            jsonResponse(['ok' => false, 'error' => 'Hozir boshqa rassilka ketmoqda. Avval uning tugashini kuting yoki to‘xtating.'], 409);
+            jsonResponse(['ok' => false, 'error' => 'Hozir boşqa rassilka ketmoqda. Avval uning tugaşini kuting yoki töxtating.'], 409);
         }
 
         $totalUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE can_message = 1 AND is_blocked = 0")->fetchColumn();
         if ($totalUsers === 0) {
-            jsonResponse(['ok' => false, 'error' => 'Yuborish uchun faol foydalanuvchi topilmadi'], 400);
+            jsonResponse(['ok' => false, 'error' => 'Yuboriş uçun faol foydalanuvçi topilmadi'], 400);
         }
 
         $pdo->prepare("

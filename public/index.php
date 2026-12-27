@@ -2,8 +2,8 @@
 declare(strict_types=1);
 $v = '20261202_14';
 $base = 'https://tilakcha.vexa.uz';
-$title = 'Tilakcha — Yangi Yil Archasi';
-$desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilaklar yig‘ing. Telegram’da @TilakchaBot.';
+$title = 'Tilakcha — Yangi Yil Arçasi';
+$desc = 'Arçangizni bezating, döstlaringizdan 2027-yil uçun samimiy tilaklar yiğing. Telegram’da @TilakchaBot.';
 ?><!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -24,7 +24,7 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
     <meta property="og:image" content="<?= $base ?>/assets/og-cover.png?v=<?= $v ?>">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Tilakcha — bezatilgan Yangi yil archasi">
+    <meta property="og:image:alt" content="Tilakcha — bezatilgan Yangi yil arçasi">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="<?= $title ?>">
     <meta name="twitter:description" content="<?= $desc ?>">
@@ -69,12 +69,12 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                 <img class="brand-logo" src="/assets/logo.svg" alt="" width="42" height="42">
                 <div class="brand-text">
                     <div class="brand-title">Tilakcha</div>
-                    <div class="brand-sub" id="header-sub">Yangi Yil Archasi · 2027</div>
+                    <div class="brand-sub" id="header-sub">Yangi Yil Arçasi · 2027</div>
                 </div>
             </div>
             <div class="topbar-actions">
                 <button id="my-tree-btn" class="chip-btn hidden" type="button">
-                    <span class="ico-wrap" data-ico="arrowLeft"></span><span class="chip-label">Mening archam</span>
+                    <span class="ico-wrap" data-ico="arrowLeft"></span><span class="chip-label">Mening arçam</span>
                 </button>
                 <button id="sound-toggle" class="icon-btn" type="button" aria-label="Musiqa" data-ico="volumeOff"></button>
             </div>
@@ -87,29 +87,29 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                 <img src="/assets/logo.svg" alt="Tilakcha" width="112" height="112">
             </div>
             <div class="splash-title">Tilakcha</div>
-            <div class="splash-sub">Yangi Yil Archasi</div>
+            <div class="splash-sub">Yangi Yil Arçasi</div>
             <div class="splash-bar"><i></i></div>
-            <p class="muted small" id="splash-note">Archa bezatilmoqda...</p>
+            <p class="muted small" id="splash-note">Arça bezatilmoqda...</p>
         </div>
 
         <!-- Subscription Gate -->
         <div id="sub-gate" class="center-card card hidden">
             <div class="hero-icon-badge" data-ico="megaphone"></div>
-            <h2>Homiy kanallarga obuna bo‘ling</h2>
-            <p class="muted">Archalar va o‘yinni ochish uchun quyidagi kanallarga qo‘shiling:</p>
+            <h2>Homiy kanallarga obuna böling</h2>
+            <p class="muted">Arçalar va öyinni oçiş uçun quyidagi kanallarga qöşiling:</p>
             <div id="sub-channels-list" class="stack-list"></div>
             <button id="sub-check-btn" class="btn btn-primary btn-block mt-12" type="button">
-                <span class="ico-wrap" data-ico="checkCircle"></span> Obuna bo‘ldim, tekshirish
+                <span class="ico-wrap" data-ico="checkCircle"></span> Obuna böldim, tekşiriş
             </button>
         </div>
 
         <!-- Outside Telegram -->
         <div id="outside-tg" class="center-card card hidden">
             <img class="outside-logo" src="/assets/logo.svg" alt="" width="88" height="88">
-            <h2>Telegram orqali oching</h2>
-            <p class="muted">Bu ilova faqat Telegram ichida <b>@TilakchaBot</b> orqali ishlaydi.</p>
+            <h2>Telegram orqali oçing</h2>
+            <p class="muted">Bu ilova faqat Telegram içida <b>@TilakchaBot</b> orqali işlaydi.</p>
             <a href="https://t.me/TilakchaBot" class="btn btn-primary btn-block">
-                <span class="ico-wrap" data-ico="send"></span> @TilakchaBot ga o‘tish
+                <span class="ico-wrap" data-ico="send"></span> @TilakchaBot ga ötiş
             </a>
         </div>
 
@@ -119,19 +119,19 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                 <div class="tree-head card">
                     <div class="tree-head-row">
                         <div class="tree-head-text">
-                            <h1 id="tree-title">Mening archam</h1>
+                            <h1 id="tree-title">Mening arçam</h1>
                             <div class="level-row">
                                 <span id="tree-level-badge" class="badge badge-gold"><span class="ico-wrap" data-ico="crown"></span><span id="tree-level-text">1-daraja</span></span>
-                                <span id="tree-count-label" class="muted small">0 ta o‘yinchoq</span>
+                                <span id="tree-count-label" class="muted small">0 ta öyinçoq</span>
                             </div>
                         </div>
                         <button id="share-tree-btn" class="btn btn-gold btn-sm" type="button">
-                            <span class="ico-wrap" data-ico="share"></span><span class="hide-xs">Ulashish</span>
+                            <span class="ico-wrap" data-ico="share"></span><span class="hide-xs">Ulaşiş</span>
                         </button>
                     </div>
                     <div class="level-progress" aria-hidden="true">
                         <div class="lp-track"><i id="lp-fill"></i></div>
-                        <div id="lp-caption" class="lp-caption">Keyingi darajagacha 5 ta</div>
+                        <div id="lp-caption" class="lp-caption">Keyingi darajagaça 5 ta</div>
                     </div>
                 </div>
 
@@ -193,18 +193,18 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                     </div>
                     <div id="place-hint" class="place-hint hidden" role="status">
                         <span class="ico-wrap" data-ico="pointer"></span>
-                        <span class="place-hint-text">Archaning istalgan joyiga bosing</span>
+                        <span class="place-hint-text">Arçaning istalgan joyiga bosing</span>
                         <button id="place-cancel-btn" class="chip-btn" type="button">Bekor</button>
                     </div>
                 </div>
 
                 <div class="action-row">
                     <button id="hang-ornament-btn" class="btn btn-primary btn-block btn-lg" type="button">
-                        <span class="ico-wrap" data-ico="gift"></span> <span id="hang-label">Bezak va tilak qo‘shish</span>
+                        <span class="ico-wrap" data-ico="gift"></span> <span id="hang-label">Bezak va tilak qöşiş</span>
                     </button>
                     <div class="action-split">
                         <button id="greet-btn" class="btn btn-gold" type="button">
-                            <span class="ico-wrap" data-ico="sparkles"></span> Tabriklash
+                            <span class="ico-wrap" data-ico="sparkles"></span> Tabriklaş
                         </button>
                         <button id="share-story-btn" class="btn btn-ghost hidden" type="button">
                             <span class="ico-wrap" data-ico="camera"></span> Story
@@ -221,12 +221,12 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         <div id="banner-title" class="banner-title"></div>
                         <div id="banner-sub" class="banner-sub"></div>
                     </div>
-                    <span id="banner-cta" class="banner-cta">Ochish</span>
+                    <span id="banner-cta" class="banner-cta">Oçiş</span>
                 </div>
 
                 <div class="card section-card">
                     <div class="section-head">
-                        <h3 class="title-with-ico"><span class="ico-wrap gold" data-ico="mail"></span> Archadagi tilaklar</h3>
+                        <h3 class="title-with-ico"><span class="ico-wrap gold" data-ico="mail"></span> Arçadagi tilaklar</h3>
                         <span id="wishes-count-pill" class="badge">0</span>
                     </div>
                     <div id="wishes-list" class="wishes-list"></div>
@@ -238,8 +238,8 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                 <div class="card section-card game-card">
                     <div class="section-head">
                         <div>
-                            <h2 class="title-with-ico"><span class="ico-wrap gold" data-ico="gamepad"></span> Sovg‘a tutish</h2>
-                            <p class="muted small mt-4">20 soniyada iloji boricha ko‘p sovg‘a tuting</p>
+                            <h2 class="title-with-ico"><span class="ico-wrap gold" data-ico="gamepad"></span> Sovğa tutiş</h2>
+                            <p class="muted small mt-4">20 soniyada iloji boriça köp sovğa tuting</p>
                         </div>
                         <div class="record-box">
                             <span class="ico-wrap gold" data-ico="trophy"></span>
@@ -260,16 +260,16 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                                 <div class="hero-icon-badge" data-ico="gift"></div>
                                 <h3>Tayyormisiz?</h3>
                                 <div class="legend">
-                                    <span class="lg-item"><i class="lg-dot red"></i>Sovg‘a +10</span>
+                                    <span class="lg-item"><i class="lg-dot red"></i>Sovğa +10</span>
                                     <span class="lg-item"><i class="lg-dot orange"></i>Mandarin +15</span>
                                     <span class="lg-item"><i class="lg-dot gold"></i>Yulduz +25</span>
                                     <span class="lg-item bad"><i class="lg-dot ice"></i>Muz −10</span>
                                     <span class="lg-item bad"><i class="lg-dot dark"></i>Bomba −20</span>
                                 </div>
                                 <button id="start-game-btn" class="btn btn-primary" type="button">
-                                    <span class="ico-wrap" data-ico="play"></span> O‘yinni boshlash
+                                    <span class="ico-wrap" data-ico="play"></span> Öyinni boşlaş
                                 </button>
-                                <p class="muted small mt-8">Qopni barmoq bilan chapga-o‘ngga suring</p>
+                                <p class="muted small mt-8">Qopni barmoq bilan çapga-öngga suring</p>
                             </div>
                         </div>
                     </div>
@@ -281,8 +281,8 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                 <div class="card section-card prediction-card">
                     <div class="section-head">
                         <div>
-                            <h2 class="title-with-ico"><span class="ico-wrap gold" data-ico="sparkles"></span> 2027-yil bashorati</h2>
-                            <p class="muted small mt-4">Har kuni bitta sehrli quticha</p>
+                            <h2 class="title-with-ico"><span class="ico-wrap gold" data-ico="sparkles"></span> 2027-yil başorati</h2>
+                            <p class="muted small mt-4">Har kuni bitta sehrli qutiça</p>
                         </div>
                         <span class="badge"><span class="ico-wrap" data-ico="calendar"></span> Bugun</span>
                     </div>
@@ -307,11 +307,11 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         </div>
                         <div class="prediction-reveal" id="prediction-reveal">
                             <span class="ico-wrap gold quote-ico" data-ico="quote"></span>
-                            <p id="prediction-text" class="prediction-text">2027-yilda sizni nima kutayotganini bilish uchun qutini oching!</p>
+                            <p id="prediction-text" class="prediction-text">2027-yilda sizni nima kutayotganini biliş uçun qutini oçing!</p>
                             <div id="prediction-word" class="prediction-word hidden"></div>
                         </div>
                         <button id="open-prediction-btn" class="btn btn-primary" type="button">
-                            <span class="ico-wrap" data-ico="sparkles"></span> Qutini ochish
+                            <span class="ico-wrap" data-ico="sparkles"></span> Qutini oçiş
                         </button>
                     </div>
                 </div>
@@ -321,7 +321,7 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         <h3 class="title-with-ico"><span class="ico-wrap gold" data-ico="trophy"></span> Top-20</h3>
                         <div class="seg" role="tablist">
                             <button class="seg-btn active" data-rank="players" type="button">Ballar</button>
-                            <button class="seg-btn" data-rank="trees" type="button">Archalar</button>
+                            <button class="seg-btn" data-rank="trees" type="button">Arçalar</button>
                         </div>
                     </div>
                     <div id="leaderboard-list" class="rank-list">
@@ -334,9 +334,9 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
             <section id="tab-admin" class="tab-view hidden">
                 <div class="card section-card">
                     <div class="section-head">
-                        <h2 class="title-with-ico"><span class="ico-wrap gold" data-ico="settings"></span> Boshqaruv</h2>
+                        <h2 class="title-with-ico"><span class="ico-wrap gold" data-ico="settings"></span> Boşqaruv</h2>
                         <button id="admin-refresh-btn" class="chip-btn" type="button">
-                            <span class="ico-wrap" data-ico="refresh"></span><span class="chip-label">Yangilash</span>
+                            <span class="ico-wrap" data-ico="refresh"></span><span class="chip-label">Yangilaş</span>
                         </button>
                     </div>
                     <div id="admin-stats-grid" class="stats-grid"></div>
@@ -352,7 +352,7 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         </label>
                         <label class="file-drop">
                             <span class="ico-wrap" data-ico="paperclip"></span>
-                            <span class="file-drop-text" data-default="Rasm yoki video biriktirish (max 25MB)">Rasm yoki video biriktirish (max 25MB)</span>
+                            <span class="file-drop-text" data-default="Rasm yoki video biriktiriş (max 25MB)">Rasm yoki video biriktiriş (max 25MB)</span>
                             <input type="file" id="bc-media" accept="image/*,video/mp4">
                         </label>
                         <div class="two-cols">
@@ -361,10 +361,10 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         </div>
                         <div class="two-cols">
                             <button type="button" id="bc-test-btn" class="btn btn-ghost">
-                                <span class="ico-wrap" data-ico="flask"></span> O‘zimga test
+                                <span class="ico-wrap" data-ico="flask"></span> Özimga test
                             </button>
                             <button type="button" id="bc-send-btn" class="btn btn-primary">
-                                <span class="ico-wrap" data-ico="send"></span> Hammaga yuborish
+                                <span class="ico-wrap" data-ico="send"></span> Hammaga yuboriş
                             </button>
                         </div>
                     </form>
@@ -379,7 +379,7 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         <label class="field"><span class="field-label">Tugma nomi</span><input type="text" id="ch-title" placeholder="Yangiliklar kanali" required></label>
                         <label class="field"><span class="field-label">Taklif havolasi</span><input type="url" id="ch-url" placeholder="https://t.me/..." required></label>
                         <button type="submit" class="btn btn-primary">
-                            <span class="ico-wrap" data-ico="plus"></span> Kanal qo‘shish
+                            <span class="ico-wrap" data-ico="plus"></span> Kanal qöşiş
                         </button>
                     </form>
                     <div id="admin-channels-list" class="stack-list mt-12"></div>
@@ -391,7 +391,7 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                         <label class="field"><span class="field-label">Sarlavha</span><input type="text" id="bn-title" placeholder="Banner sarlavhasi" required></label>
                         <label class="field"><span class="field-label">Qisqa izoh</span><input type="text" id="bn-sub" placeholder="Ixtiyoriy"></label>
                         <div class="two-cols">
-                            <label class="field"><span class="field-label">Tugma matni</span><input type="text" id="bn-btn" placeholder="Ochish" value="Ochish"></label>
+                            <label class="field"><span class="field-label">Tugma matni</span><input type="text" id="bn-btn" placeholder="Oçiş" value="Ochish"></label>
                             <label class="field"><span class="field-label">Havola</span><input type="url" id="bn-url" placeholder="https://..." required></label>
                         </div>
                         <label class="file-drop">
@@ -400,7 +400,7 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
                             <input type="file" id="bn-image" accept="image/*">
                         </label>
                         <button type="submit" class="btn btn-primary">
-                            <span class="ico-wrap" data-ico="save"></span> Bannerni saqlash
+                            <span class="ico-wrap" data-ico="save"></span> Bannerni saqlaş
                         </button>
                     </form>
                     <div id="admin-banners-list" class="stack-list mt-12"></div>
@@ -409,12 +409,12 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
         </main>
 
         <!-- Bottom navigation -->
-        <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Bo‘limlar">
+        <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Bölimlar">
             <button class="nav-item active" data-tab="tab-tree" type="button">
-                <span class="nav-ico" data-ico="tree"></span><small>Archa</small>
+                <span class="nav-ico" data-ico="tree"></span><small>Arça</small>
             </button>
             <button class="nav-item" data-tab="tab-game" type="button">
-                <span class="nav-ico" data-ico="gamepad"></span><small>O‘yin</small>
+                <span class="nav-ico" data-ico="gamepad"></span><small>Öyin</small>
             </button>
             <button class="nav-item" data-tab="tab-rank" type="button">
                 <span class="nav-ico" data-ico="trophy"></span><small>Reyting</small>
@@ -430,12 +430,12 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
         <div class="modal-backdrop" data-close="wish-modal"></div>
         <div class="modal-card">
             <span class="sheet-grip"></span>
-            <button class="modal-close" data-close="wish-modal" data-ico="close" type="button" aria-label="Yopish"></button>
+            <button class="modal-close" data-close="wish-modal" data-ico="close" type="button" aria-label="Yopiş"></button>
             <div class="wm-ornament-wrap"><span class="wm-ray"></span><div id="wm-emoji"></div></div>
-            <h3 id="wm-author" class="wm-author">Do‘st</h3>
+            <h3 id="wm-author" class="wm-author">Döst</h3>
             <p id="wm-date" class="muted small wm-date"></p>
             <div id="wm-message" class="wm-message"></div>
-            <button id="wm-share-btn" class="btn btn-primary btn-block mt-16" type="button">Men ham archa yarataman</button>
+            <button id="wm-share-btn" class="btn btn-primary btn-block mt-16" type="button">Men ham arça yarataman</button>
         </div>
     </div>
 
@@ -444,31 +444,31 @@ $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilakla
         <div class="modal-backdrop" data-close="add-modal"></div>
         <div class="modal-card">
             <span class="sheet-grip"></span>
-            <button class="modal-close" data-close="add-modal" data-ico="close" type="button" aria-label="Yopish"></button>
-            <h3 class="title-with-ico modal-title"><span class="ico-wrap gold" data-ico="gift"></span> O‘yinchoq va tilak</h3>
-            <p class="muted small mt-4">O‘yinchoq tanlang: <b id="picked-label" class="gold-text">Oltin yulduz</b></p>
+            <button class="modal-close" data-close="add-modal" data-ico="close" type="button" aria-label="Yopiş"></button>
+            <h3 class="title-with-ico modal-title"><span class="ico-wrap gold" data-ico="gift"></span> Öyinçoq va tilak</h3>
+            <p class="muted small mt-4">Öyinçoq tanlang: <b id="picked-label" class="gold-text">Oltin yulduz</b></p>
             <div id="ornament-picker" class="ornament-picker"></div>
             <label class="field">
                 <span class="field-label field-label-row">Tilagingiz <span id="wish-counter" class="muted">0/240</span></span>
-                <textarea id="wish-input" rows="3" maxlength="240" placeholder="2027-yil uchun samimiy tilak yozing..."></textarea>
+                <textarea id="wish-input" rows="3" maxlength="240" placeholder="2027-yil uçun samimiy tilak yozing..."></textarea>
             </label>
             <label class="switch-row">
                 <input type="checkbox" id="wish-anon">
                 <span class="switch" aria-hidden="true"></span>
-                <span class="title-with-ico"><span class="ico-wrap" data-ico="userMask"></span> Ismsiz (sirli do‘st) bo‘lib yuborish</span>
+                <span class="title-with-ico"><span class="ico-wrap" data-ico="userMask"></span> Ismsiz (sirli döst) bölib yuboriş</span>
             </label>
-            <div class="place-mode" role="radiogroup" aria-label="Joylashuv">
+            <div class="place-mode" role="radiogroup" aria-label="Joylaşuv">
                 <label class="place-opt">
                     <input type="radio" name="place-mode" value="auto" checked>
-                    <span class="place-opt-body"><span class="ico-wrap" data-ico="shuffle"></span><b>Avtomatik</b><small>Chiroyli joyga o‘zi osiladi</small></span>
+                    <span class="place-opt-body"><span class="ico-wrap" data-ico="shuffle"></span><b>Avtomatik</b><small>Çiroyli joyga özi osiladi</small></span>
                 </label>
                 <label class="place-opt">
                     <input type="radio" name="place-mode" value="manual">
-                    <span class="place-opt-body"><span class="ico-wrap" data-ico="pointer"></span><b>O‘zim tanlayman</b><small>Archaga bosib joylang</small></span>
+                    <span class="place-opt-body"><span class="ico-wrap" data-ico="pointer"></span><b>Özim tanlayman</b><small>Arçaga bosib joylang</small></span>
                 </label>
             </div>
             <button id="submit-ornament-btn" class="btn btn-primary btn-block btn-lg" type="button">
-                <span class="ico-wrap" data-ico="sparkles"></span> <span id="submit-ornament-label">Archaga osish</span>
+                <span class="ico-wrap" data-ico="sparkles"></span> <span id="submit-ornament-label">Arçaga osiş</span>
             </button>
         </div>
     </div>

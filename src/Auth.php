@@ -59,9 +59,9 @@ final class Auth
     {
         $tid = (int)$tgUser['id'];
         $username = isset($tgUser['username']) && $tgUser['username'] !== '' ? mb_substr((string)$tgUser['username'], 0, 64) : null;
-        $firstName = trim((string)($tgUser['first_name'] ?? 'Do‘st'));
+        $firstName = trim((string)($tgUser['first_name'] ?? 'Döst'));
         if ($firstName === '') {
-            $firstName = 'Do‘st';
+            $firstName = 'Döst';
         }
         $firstName = mb_substr($firstName, 0, 128);
         $lastName = mb_substr(trim((string)($tgUser['last_name'] ?? '')), 0, 128);
@@ -140,7 +140,7 @@ final class Auth
     {
         $ctx = self::requireApiUser($pdo);
         if (!Env::isAdmin((int)$ctx['user']['telegram_id'])) {
-            jsonResponse(['ok' => false, 'error' => 'Ruxsat yo‘q'], 403);
+            jsonResponse(['ok' => false, 'error' => 'Ruxsat yöq'], 403);
         }
         return $ctx;
     }

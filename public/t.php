@@ -17,16 +17,16 @@ $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBST
 if ($owner) {
     $name = ShareCard::displayName($owner['name']);
     $deepLink = "https://t.me/{$bot}?start=tree_{$tid}";
-    $title = "{$name} sizni Yangi yil archasiga taklif qilmoqda!";
+    $title = "{$name} sizni Yangi yil arçasiga taklif qilmoqda!";
     $desc = $owner['count'] > 0
-        ? "Archada {$owner['count']} ta tilak bor. O‘yinchoq osib, 2027-yil uchun tilagingizni yozib keting."
-        : 'Birinchi bo‘lib o‘yinchoq osib, 2027-yil uchun tilagingizni yozib keting.';
+        ? "Arçada {$owner['count']} ta tilak bor. Öyinçoq osib, 2027-yil uçun tilagingizni yozib keting."
+        : 'Birinçi bölib öyinçoq osib, 2027-yil uçun tilagingizni yozib keting.';
     $image = ShareCard::imageUrl($tid, $owner['count']);
     $url = ShareCard::inviteUrl($tid, $owner['count']);
 } else {
     $deepLink = "https://t.me/{$bot}";
-    $title = 'Tilakcha — Yangi Yil Archasi';
-    $desc = 'Archangizni bezating, do‘stlaringizdan 2027-yil uchun samimiy tilaklar yig‘ing.';
+    $title = 'Tilakcha — Yangi Yil Arçasi';
+    $desc = 'Arçangizni bezating, döstlaringizdan 2027-yil uçun samimiy tilaklar yiğing.';
     $image = "{$base}/assets/og-cover.png";
     $url = "{$base}/";
 }
@@ -79,7 +79,7 @@ header('Cache-Control: public, max-age=300');
         <img class="cover" src="<?= $e($image) ?>" alt="" width="1200" height="630">
         <h1><?= $e($title) ?></h1>
         <p><?= $e($desc) ?></p>
-        <a class="btn" href="<?= $e($deepLink) ?>">Telegram’da ochish</a>
+        <a class="btn" href="<?= $e($deepLink) ?>">Telegram’da oçiş</a>
     </div>
     <script>setTimeout(function () { location.replace(<?= json_encode($deepLink) ?>); }, 600);</script>
 </body>

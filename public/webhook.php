@@ -56,9 +56,9 @@ if (isset($update['inline_query'])) {
     $iqId = (string)$iq['id'];
     $from = $iq['from'] ?? [];
     $tid = (int)($from['id'] ?? 0);
-    $firstName = trim((string)($from['first_name'] ?? 'Do‘st'));
+    $firstName = trim((string)($from['first_name'] ?? 'Döst'));
     if ($firstName === '') {
-        $firstName = 'Do‘st';
+        $firstName = 'Döst';
     }
 
     if ($tid > 0) {
@@ -104,12 +104,12 @@ function sendSubscriptionGate(int $chatId, array $missing, string $payload): voi
         ]];
     }
     $buttons[] = [[
-        'text' => '✅ Obuna bo‘ldim, tekshirish',
+        'text' => '✅ Obuna böldim, tekşiriş',
         'callback_data' => 'check_sub:' . $payload,
     ]];
 
-    $text = "🎄 <b>Tilakcha</b> ga xush kelibsiz!\n\n"
-          . "Davom etish uchun quyidagi homiy kanallarga obuna bo‘ling va <b>Tekshirish</b> tugmasini bosing 👇";
+    $text = "🎄 <b>Tilakcha</b> ga xuş kelibsiz!\n\n"
+          . "Davom etiş uçun quyidagi homiy kanallarga obuna böling va <b>Tekşiriş</b> tugmasini bosing 👇";
 
     Telegram::sendMessage($chatId, $text, ['inline_keyboard' => $buttons]);
 }
@@ -125,18 +125,18 @@ function sendWelcomeWebApp(PDO $pdo, int $chatId, array $user, string $payload):
         $owner = $stmt->fetch();
         if ($owner) {
             $ownerName = htmlspecialchars($owner['first_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $text = "🎄 <b>{$ownerName}</b> sizni o‘z Yangi yil archasiga taklif qildi!\n\n"
-                  . "✨ Archaga o‘yinchoq osib, 2027-yil uchun chiroyli tilak yozib keting.\n"
-                  . "🎁 Shuningdek, o‘zingiz ham archa yaratib do‘stlaringizga tarqatishingiz mumkin!";
+            $text = "🎄 <b>{$ownerName}</b> sizni öz Yangi yil arçasiga taklif qildi!\n\n"
+                  . "✨ Arçaga öyinçoq osib, 2027-yil uçun çiroyli tilak yozib keting.\n"
+                  . "🎁 Şuningdek, özingiz ham arça yaratib döstlaringizga tarqatişingiz mumkin!";
 
             $markup = [
                 'inline_keyboard' => [
                     [[
-                        'text' => "🎄 {$owner['first_name']}ning archasini ochish",
+                        'text' => "🎄 {$owner['first_name']}ning arçasini oçiş",
                         'web_app' => ['url' => Telegram::webAppUrl($treeOwnerId)],
                     ]],
                     [[
-                        'text' => '✨ O‘z archamni ochish',
+                        'text' => '✨ Öz arçamni oçiş',
                         'web_app' => ['url' => Telegram::webAppUrl()],
                     ]],
                 ],
@@ -149,16 +149,16 @@ function sendWelcomeWebApp(PDO $pdo, int $chatId, array $user, string $payload):
     $name = htmlspecialchars($user['first_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $text = "🎄 <b>Yangi yilingiz bilan, {$name}!</b>\n\n"
           . "Bu yerda siz:\n"
-          . "✨ O‘zingizning Yangi yil archangizni bezatasiz\n"
-          . "🎁 Do‘stlaringizdan o‘yinchoq va tilaklar yig‘asiz\n"
-          . "🎮 <b>Sovg‘a tutish</b> mini-o‘yinini o‘ynaysiz\n"
-          . "🔮 2027-yil uchun maxsus bashorat olasiz\n\n"
-          . "Boshlash uchun pastdagi tugmani bosing 👇";
+          . "✨ Özingizning Yangi yil arçangizni bezatasiz\n"
+          . "🎁 Döstlaringizdan öyinçoq va tilaklar yiğasiz\n"
+          . "🎮 <b>Sovğa tutiş</b> mini-öyinini öynaysiz\n"
+          . "🔮 2027-yil uçun maxsus başorat olasiz\n\n"
+          . "Boşlaş uçun pastdagi tugmani bosing 👇";
 
     $markup = [
         'inline_keyboard' => [[
             [
-                'text' => '🎄 Archamni ochish',
+                'text' => '🎄 Arçamni oçiş',
                 'web_app' => ['url' => Telegram::webAppUrl()],
             ],
         ]],
@@ -184,7 +184,7 @@ if (isset($update['callback_query'])) {
         if (!$sub['ok']) {
             Telegram::call('answerCallbackQuery', [
                 'callback_query_id' => $cqId,
-                'text' => 'Hali barcha kanallarga obuna bo‘lmadingiz ❌',
+                'text' => 'Hali barça kanallarga obuna bölmadingiz ❌',
                 'show_alert' => true,
             ]);
         } else {
@@ -240,10 +240,10 @@ if (isset($update['message'])) {
     if (str_starts_with($text, '/start')) {
         sendWelcomeWebApp($pdo, $chatId, $user, $payload);
     } else {
-        Telegram::sendMessage($chatId, "🎄 Barcha imkoniyatlar Web App ichida! Ochish uchun tugmani bosing 👇", [
+        Telegram::sendMessage($chatId, "🎄 Barça imkoniyatlar Web App içida! Oçiş uçun tugmani bosing 👇", [
             'inline_keyboard' => [[
                 [
-                    'text' => '🎄 Tilakcha Web App ni ochish',
+                    'text' => '🎄 Tilakcha Web App ni oçiş',
                     'web_app' => ['url' => Telegram::webAppUrl()],
                 ],
             ]],

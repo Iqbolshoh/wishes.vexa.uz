@@ -13,7 +13,7 @@ $user = $ctx['user'];
 $tid = (int)$user['telegram_id'];
 
 if (Cache::hitRateLimit("game:{$tid}", 15, 60)) {
-    jsonResponse(['ok' => false, 'error' => 'Juda tez so‘rov yuborildi'], 429);
+    jsonResponse(['ok' => false, 'error' => 'Juda tez sörov yuborildi'], 429);
 }
 
 $body = json_decode(file_get_contents('php://input') ?: '', true);
