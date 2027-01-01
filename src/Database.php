@@ -120,7 +120,7 @@ final class Database
                 subtitle VARCHAR(255) NOT NULL DEFAULT '',
                 image_url VARCHAR(512) NULL DEFAULT NULL,
                 target_url VARCHAR(512) NOT NULL,
-                button_text VARCHAR(64) NOT NULL DEFAULT 'Ochish',
+                button_text VARCHAR(64) NOT NULL DEFAULT 'Oçiş',
                 clicks INT UNSIGNED NOT NULL DEFAULT 0,
                 is_active TINYINT(1) NOT NULL DEFAULT 1,
                 created_at DATETIME NOT NULL,

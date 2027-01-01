@@ -11,7 +11,7 @@ final class TreeService
         'bell'      => ['emoji' => '🔔', 'label' => 'Qönğiroqça'],
         'gift'      => ['emoji' => '🎁', 'label' => 'Sovğa'],
         'santa'     => ['emoji' => '🎅', 'label' => 'Qorbobo'],
-        'snowman'   => ['emoji' => '⛄', 'label' => 'Qorboboy'],
+        'snowman'   => ['emoji' => '⛄', 'label' => 'Qor odam'],
         'candy'     => ['emoji' => '🍭', 'label' => 'Şirinlik'],
         'mandarin'  => ['emoji' => '🍊', 'label' => 'Mandarin'],
         'snowflake' => ['emoji' => '❄️', 'label' => 'Qor parçasi'],

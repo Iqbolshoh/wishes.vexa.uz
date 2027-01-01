@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Personal invite card (1200x630 JPEG) used as og:image of /t/{id}, so a shared
- * invite link shows "<Name> sizni Yangi yil archasiga taklif qilmoqda" + wish
+ * invite link shows "<Name> sizni Yangi yil arçasiga taklif qilmoqda" + wish
  * count in the Telegram link preview. Background is pre-rendered from
  * design/og-share-bg.html (bin/render_brand.sh); cards are cached as files.
  */
