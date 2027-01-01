@@ -213,10 +213,11 @@ Released under the [MIT License](./LICENSE).
 
 ## 📬 Connect with Me
 
-💬 I love meeting new people and talking about tech, business and creative ideas. Let's connect!
+💬 I love meeting new people and talking about tech, business and creative ideas. You can reach me on any of these platforms:
 
 <div align="center">
 
+[![Website](https://img.shields.io/badge/Website-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://iqbolshoh.uz)
 [![Gmail](https://img.shields.io/badge/Gmail-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:iilhomjonov777@gmail.com)
 [![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/iqbolshoh)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/iqbolshoh)
