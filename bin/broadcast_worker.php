@@ -108,6 +108,11 @@ while (true) {
 
             $code = (int)($res['error_code'] ?? 0);
             if ($code === 429) {
+                if ($attempts >= 3) {
+                    // Still rate-limited after the last retry: count it, do not skip silently.
+                    $failed++;
+                    break;
+                }
                 $retry = (int)($res['parameters']['retry_after'] ?? 3);
                 sleep(min(30, max(1, $retry)));
                 continue;
