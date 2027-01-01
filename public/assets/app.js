@@ -410,7 +410,7 @@
         $('banner-title').textContent = cleanText(b.title);
         $('banner-sub').textContent = cleanText(b.subtitle || '');
         $('banner-sub').classList.toggle('hidden', !b.subtitle);
-        $('banner-cta').textContent = cleanText(b.button_text) || 'Ochish';
+        $('banner-cta').textContent = cleanText(b.button_text) || 'Oçiş';
         const img = $('banner-img');
         if (b.image_url) {
             img.src = b.image_url;
@@ -786,7 +786,7 @@
     }
 
     /* ------------------------------------------------------------------
-       Mini-game "Sovg'a tutish" — DPR-sharp canvas, time-based physics
+       Mini-game "Sovğa tutiş" — DPR-sharp canvas, time-based physics
        ------------------------------------------------------------------ */
     const GAME_DURATION = 20;
     const ITEM_TYPES = [
@@ -1370,7 +1370,7 @@
                         <div class="admin-item-top"><span class="admin-item-title">${escapeHtml(c.title)}</span>${activeChip(on)}</div>
                         <div class="admin-item-meta">${escapeHtml(c.chat_id)}</div>
                         <div class="admin-item-actions">
-                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-ch="${c.id}">${ICONS.power} ${on ? 'Öçiriş' : 'Yoqish'}</button>
+                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-ch="${c.id}">${ICONS.power} ${on ? 'Öçiriş' : 'Yoqiş'}</button>
                             <button class="chip-btn danger" type="button" data-del-ch="${c.id}">${ICONS.trash} Öçirib taşlaş</button>
                         </div>
                     </div>`;
@@ -1394,7 +1394,7 @@
                         <div class="admin-item-top"><span class="admin-item-title">${escapeHtml(b.title)}</span>${activeChip(on)}</div>
                         <div class="admin-item-meta">Bosişlar: <b>${fmt(b.clicks)}</b></div>
                         <div class="admin-item-actions">
-                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-bn="${b.id}">${ICONS.power} ${on ? 'Öçiriş' : 'Yoqish'}</button>
+                            <button class="chip-btn ${on ? '' : 'success'}" type="button" data-toggle-bn="${b.id}">${ICONS.power} ${on ? 'Öçiriş' : 'Yoqiş'}</button>
                             <button class="chip-btn danger" type="button" data-del-bn="${b.id}">${ICONS.trash} Öçirib taşlaş</button>
                         </div>
                     </div>`;

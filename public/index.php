@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$v = '20261202_14';
+$v = '20270101_1';
 $base = 'https://tilakcha.vexa.uz';
 $title = 'Tilakcha — Yangi Yil Arçasi';
 $desc = 'Arçangizni bezating, döstlaringizdan 2027-yil uçun samimiy tilaklar yiğing. Telegram’da @TilakchaBot.';
@@ -391,7 +391,7 @@ $desc = 'Arçangizni bezating, döstlaringizdan 2027-yil uçun samimiy tilaklar 
                         <label class="field"><span class="field-label">Sarlavha</span><input type="text" id="bn-title" placeholder="Banner sarlavhasi" required></label>
                         <label class="field"><span class="field-label">Qisqa izoh</span><input type="text" id="bn-sub" placeholder="Ixtiyoriy"></label>
                         <div class="two-cols">
-                            <label class="field"><span class="field-label">Tugma matni</span><input type="text" id="bn-btn" placeholder="Oçiş" value="Ochish"></label>
+                            <label class="field"><span class="field-label">Tugma matni</span><input type="text" id="bn-btn" placeholder="Oçiş" value="Oçiş"></label>
                             <label class="field"><span class="field-label">Havola</span><input type="url" id="bn-url" placeholder="https://..." required></label>
                         </div>
                         <label class="file-drop">

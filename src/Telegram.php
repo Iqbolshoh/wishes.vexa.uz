@@ -152,7 +152,7 @@ final class Telegram
         }
 
         $safeName = htmlspecialchars($authorLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $text = "✨ <b>Arçangezga yangi öyinçoq osildi!</b>\n\n"
+        $text = "✨ <b>Arçangizga yangi öyinçoq osildi!</b>\n\n"
               . "{$ornamentEmoji} Kimdan: <b>{$safeName}</b>\n"
               . "Tilakni öqiş uçun arçangizni oçing 👇";
 
