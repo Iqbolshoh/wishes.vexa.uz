@@ -8,7 +8,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $pdo = Database::pdo();
-Auth::requireApiUser($pdo);
+$ctx = Auth::requireApiUser($pdo);
+$tid = (int)$ctx['user']['telegram_id'];
+
+// One user can not inflate the click counter: at most 5 counted clicks a minute.
+if (Cache::hitRateLimit("banner_click:{$tid}", 5, 60)) {
+    jsonResponse(['ok' => true]);
+}
 
 $body = json_decode(file_get_contents('php://input') ?: '', true);
 $id = (int)($body['id'] ?? 0);

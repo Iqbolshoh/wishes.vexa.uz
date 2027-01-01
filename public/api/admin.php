@@ -79,6 +79,24 @@ function handleUpload(string $field, array $allowedExts): ?array
     ];
 }
 
+/** Only http(s) links may reach a button or the Web App banner (no javascript: or data:). */
+function safeUrl(string $url, string $field, int $maxLen = 512): string
+{
+    $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
+    if (mb_strlen($url) > $maxLen || !in_array($scheme, ['http', 'https'], true) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+        jsonResponse(['ok' => false, 'error' => "{$field}: faqat https:// bilan boşlanadigan havola ({$maxLen} belgigaça)"], 400);
+    }
+    return $url;
+}
+
+function limitText(string $value, int $maxLen, string $field): string
+{
+    if (mb_strlen($value) > $maxLen) {
+        jsonResponse(['ok' => false, 'error' => "{$field} {$maxLen} belgidan oşmasligi kerak"], 400);
+    }
+    return $value;
+}
+
 switch ($action) {
     case 'add_channel':
         $chatId = trim((string)($input['chat_id'] ?? ''));
@@ -87,6 +105,9 @@ switch ($action) {
         if ($chatId === '' || $title === '' || $inviteUrl === '') {
             jsonResponse(['ok' => false, 'error' => 'Barça maydonlarni töldiring'], 400);
         }
+        limitText($chatId, 128, 'Kanal ID');
+        limitText($title, 160, 'Nomi');
+        safeUrl($inviteUrl, 'Taklif havolasi');
         $stmt = $pdo->prepare("
             INSERT INTO sponsor_channels (chat_id, title, invite_url, is_active, created_at)
             VALUES (:cid, :title, :url, 1, :now)
@@ -122,9 +143,19 @@ switch ($action) {
         if ($title === '' || $targetUrl === '') {
             jsonResponse(['ok' => false, 'error' => 'Sarlavha va havolani kiriting'], 400);
         }
+        limitText($title, 160, 'Sarlavha');
+        limitText($subtitle, 255, 'Izoh');
+        limitText($buttonText, 64, 'Tugma matni');
+        safeUrl($targetUrl, 'Havola');
+        $imageUrl = trim((string)($input['image_url'] ?? ''));
+        if ($imageUrl !== '') {
+            safeUrl($imageUrl, 'Rasm havolasi');
+        }
         $upload = handleUpload('image', ['jpg', 'jpeg', 'png', 'webp', 'gif']);
-        $imageUrl = $upload['url'] ?? (trim((string)($input['image_url'] ?? '')) ?: null);
+        $imageUrl = $upload['url'] ?? ($imageUrl ?: null);
 
+        // Swap the active banner atomically: a failed insert keeps the old one on.
+        $pdo->beginTransaction();
         $pdo->exec("UPDATE banners SET is_active = 0");
         $pdo->prepare("
             INSERT INTO banners (title, subtitle, image_url, target_url, button_text, is_active, created_at)
@@ -137,6 +168,7 @@ switch ($action) {
             ':btn' => $buttonText ?: 'Oçiş',
             ':now' => date('Y-m-d H:i:s'),
         ]);
+        $pdo->commit();
         Cache::del('active_banner');
         jsonResponse(['ok' => true]);
 
@@ -158,6 +190,14 @@ switch ($action) {
         $buttonText = trim((string)($input['button_text'] ?? ''));
         $buttonUrl = trim((string)($input['button_url'] ?? ''));
         $mode = trim((string)($input['mode'] ?? 'test'));
+
+        // Telegram caps a media caption at 1024 characters and a text message at 4096.
+        $hasMedia = !empty($_FILES['media']['name']);
+        limitText($messageText, $hasMedia ? 1024 : 4096, 'Xabar matni');
+        limitText($buttonText, 64, 'Tugma matni');
+        if ($buttonUrl !== '') {
+            safeUrl($buttonUrl, 'Tugma havolasi');
+        }
 
         $upload = handleUpload('media', ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4']);
         $mediaType = $upload['type'] ?? 'none';

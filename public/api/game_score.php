@@ -33,11 +33,20 @@ $prevBest = (int)$user['best_score'];
 $bestScore = max($prevBest, $score);
 $playsCount = (int)$user['plays_count'] + 1;
 
-$pdo->prepare("UPDATE users SET best_score = :best, plays_count = plays_count + 1 WHERE telegram_id = :tid")
-    ->execute([':best' => $bestScore, ':tid' => $tid]);
+// GREATEST() keeps the stored record even when the cached user row is stale.
+$pdo->prepare("UPDATE users SET best_score = GREATEST(best_score, :sc), plays_count = plays_count + 1 WHERE telegram_id = :tid")
+    ->execute([':sc' => $score, ':tid' => $tid]);
+
+$fresh = $pdo->prepare("SELECT best_score, plays_count FROM users WHERE telegram_id = :tid LIMIT 1");
+$fresh->execute([':tid' => $tid]);
+$row = $fresh->fetch();
+if ($row) {
+    $bestScore = (int)$row['best_score'];
+    $playsCount = (int)$row['plays_count'];
+}
 
 Auth::invalidateUser($tid);
-if ($score > $prevBest) {
+if ($score >= $bestScore && $score > $prevBest) {
     Cache::del('leaderboard');
 }
 Cache::del('admin_stats');
@@ -47,5 +56,5 @@ jsonResponse([
     'score' => $score,
     'best_score' => $bestScore,
     'plays_count' => $playsCount,
-    'is_new_record' => $score > $prevBest,
+    'is_new_record' => $score > $prevBest && $score >= $bestScore,
 ]);

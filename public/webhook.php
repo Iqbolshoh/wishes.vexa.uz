@@ -103,9 +103,11 @@ function sendSubscriptionGate(int $chatId, array $missing, string $payload): voi
             'url' => $ch['invite_url'],
         ]];
     }
+    // callback_data is limited to 64 bytes: keep only a valid tree payload.
+    $treeId = parseStartPayload($payload);
     $buttons[] = [[
         'text' => '✅ Obuna böldim, tekşiriş',
-        'callback_data' => 'check_sub:' . $payload,
+        'callback_data' => 'check_sub:' . ($treeId !== null ? 'tree_' . $treeId : ''),
     ]];
 
     $text = "🎄 <b>Tilakcha</b> ga xuş kelibsiz!\n\n"

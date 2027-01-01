@@ -331,6 +331,8 @@
     }
 
     function openExternal(url) {
+        // Only web links are opened (a javascript: or data: URL would run in this page).
+        if (!/^https?:\/\//i.test(String(url || ''))) return;
         if (tg && url.startsWith('https://t.me/')) {
             tg.openTelegramLink(url);
         } else if (tg && typeof tg.openLink === 'function') {
